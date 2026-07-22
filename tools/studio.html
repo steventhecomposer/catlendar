@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Catlendar Post Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Baloo 2', system-ui, sans-serif; background: #FFF8F0; color: #6D6875;
+           margin: 0; padding: 24px; }
+    h1 { color: #E5989B; margin: 0 0 4px; }
+    .bar { position: sticky; top: 0; background: #FFF8F0; padding: 12px 0 16px; z-index: 5; }
+    button { font-family: inherit; font-weight: 700; font-size: 15px; border: 0; cursor: pointer;
+             background: #E5989B; color: #fff; padding: 12px 22px; border-radius: 999px; }
+    button.ghost { background: #fff; color: #E5989B; border: 2px solid #E5989B; }
+    #status { margin-left: 12px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .card { background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .card canvas { width: 100%; height: auto; border-radius: 8px; display: block; }
+    .card .cap { font-size: 11px; opacity: .6; margin-top: 6px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <h1>🐱 Catlendar Post Studio</h1>
+    <p style="margin:0 0 12px">
+      Renders every post in both sizes. Start <code>node tools/export-server.js</code> first,
+      then hit Export — files land in <code>social/</code>.
+    </p>
+    <button id="exportBtn">⬇️ Export everything</button>
+    <button id="capBtn" class="ghost">📄 Export captions.csv</button>
+    <span id="status"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <script src="../catlendar.js"></script>
+  <script>
+  /* ------------------------------------------------------------
+     Post definitions, built from the live Catlendar data so the
+     social content can never drift from what the site says.
+     ------------------------------------------------------------ */
+  const SIZES = [
+    { key: "story", w: 1080, h: 1920 },  // TikTok / Reels / Stories
+    { key: "feed",  w: 1080, h: 1080 },  // IG feed / Facebook
+  ];
+
+  const POSTS = [];
+
+  // 1) The counterintuitive hook — the strongest lead we have.
+  POSTS.push({
+    id: "hook-birthdays",
+    kind: "hook",
+    eyebrow: "Cat maths",
+    headline: "Your cat has 4 birthdays a year.",
+    body: "You're missing three of them.",
+  });
+
+  POSTS.push({
+    id: "hook-kitten",
+    kind: "hook",
+    eyebrow: "Cat maths",
+    headline: "A kitten ages a human year every 2 weeks.",
+    body: "15 human years, in their first year alone.",
+  });
+
+  // 2) Famous cats — real, documented, and good stories on their own.
+  FAMOUS_CATS.forEach((f, i) => POSTS.push({
+    id: `famous-${String(i + 1).padStart(2, "0")}-${slug(f.name)}`,
+    kind: "famous",
+    eyebrow: "Cats in history",
+    emoji: f.emoji,
+    headline: f.name,
+    body: capitalise(f.fact),
+  }));
+
+  // 3) Facts.
+  CAT_FACTS.forEach((fact, i) => POSTS.push({
+    id: `fact-${String(i + 1).padStart(2, "0")}`,
+    kind: "fact",
+    eyebrow: "Did you know?",
+    emoji: "🐾",
+    headline: "",
+    body: fact,
+  }));
+
+  Object.entries(BREED_FACTS).forEach(([key, fact]) => POSTS.push({
+    id: `breedfact-${key}`,
+    kind: "fact",
+    eyebrow: BREEDS[key].label,
+    emoji: BREEDS[key].emoji,
+    headline: "",
+    body: fact,
+  }));
+
+  // 4) Lifespan comparison — the most surprising data we hold.
+  POSTS.push({
+    id: "data-lifespan",
+    kind: "chart",
+    eyebrow: "Real data",
+    headline: "Not all cats age the same",
+    body: "Life expectancy varies more than twofold by breed.",
+  });
+
+  function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Decompose accents before stripping, so "Félicette" -> "felicette".
+  function slug(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  /* ---------- canvas helpers ---------- */
+  const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+
+  function wrap(ctx, text, maxWidth) {
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawLines(ctx, lines, x, y, lh) {
+    lines.forEach((l, i) => ctx.fillText(l, x, y + i * lh));
+    return y + lines.length * lh;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* ---------- the one renderer, scaled per size ---------- */
+  function render(post, W, H) {
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    const s = W / 1080;              // scale factor
+    const mid = W / 2;
+    const pad = 90 * s;
+    const inner = W - pad * 2;
+
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#FFB4A2");
+    g.addColorStop(1, "#E5989B");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = "center";
+
+    /* Two passes: measure the whole content block, then centre it. A fixed
+       start offset left 9:16 posts half empty, since content height varies
+       a lot between a one-line fact and the six-row lifespan chart. */
+    const headSize = post.kind === "hook" ? 96 : 84;
+    let blockH = 0;
+    if (post.eyebrow) blockH += 90 * s;
+    if (post.emoji) blockH += 170 * s;
+    if (post.headline) {
+      ctx.font = `800 ${headSize * s}px 'Baloo 2', sans-serif`;
+      blockH += wrap(ctx, post.headline, inner).length * headSize * 1.15 * s + 24 * s;
+    }
+    if (post.kind === "chart") {
+      blockH += 50 * s + Object.keys(BREEDS).length * 92 * s;
+    } else if (post.body) {
+      ctx.font = `600 ${52 * s}px 'Baloo 2', sans-serif`;
+      blockH += 40 * s + wrap(ctx, post.body, inner).length * 70 * s;
+    }
+
+    // Bias slightly above true centre — reads better and keeps clear of
+    // the caption/UI overlay along the bottom of Reels and TikTok. The
+    // chart is anchored to the top instead and sized to whatever is left,
+    // so six rows can never spill past the footer on a square canvas.
+    let y = post.kind === "chart"
+      ? H * 0.10
+      : Math.max(H * 0.12, (H - blockH) / 2 - H * 0.04);
+
+    // Eyebrow pill
+    if (post.eyebrow) {
+      ctx.font = `700 ${34 * s}px 'Baloo 2', sans-serif`;
+      const tw = ctx.measureText(post.eyebrow.toUpperCase()).width;
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      roundRect(ctx, mid - tw / 2 - 28 * s, y - 40 * s, tw + 56 * s, 62 * s, 31 * s);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(post.eyebrow.toUpperCase(), mid, y + 3 * s);
+      y += 90 * s;
+    }
+
+    if (post.emoji) {
+      ctx.font = `${130 * s}px ${EMOJI_FONT}`;
+      ctx.fillText(post.emoji, mid, y + 100 * s);
+      y += 170 * s;
+    }
+
+    ctx.fillStyle = "#fff";
+
+    if (post.headline) {
+      ctx.font = `800 ${headSize * s}px 'Baloo 2', sans-serif`;
+      const lines = wrap(ctx, post.headline, inner);
+      y = drawLines(ctx, lines, mid, y + headSize * s, headSize * 1.15 * s);
+      y += 24 * s;
+    }
+
+    if (post.kind === "chart") {
+      y = drawChart(ctx, W, H, y, s, H - 200 * s);
+    } else if (post.body) {
+      ctx.font = `600 ${52 * s}px 'Baloo 2', sans-serif`;
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      const lines = wrap(ctx, post.body, inner);
+      y = drawLines(ctx, lines, mid, y + 40 * s, 70 * s);
+    }
+
+    // Footer lockup
+    ctx.font = `700 ${40 * s}px 'Baloo 2', sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.fillText("🐱 catlendar.com", mid, H - 90 * s);
+
+    return c;
+  }
+
+  /* Horizontal bars, sorted longest-lived first. */
+  function drawChart(ctx, W, H, y, s, maxY) {
+    const rows = Object.values(BREEDS).sort((a, b) => b.lifeExp - a.lifeExp);
+    const max = Math.max(...rows.map((r) => r.lifeExp));
+    const barW = W - 200 * s;
+    const x0 = 100 * s;
+    let ry = y + 50 * s;
+
+    // Shrink rows to fit the space left below the headline rather than
+    // running off the bottom of the canvas.
+    const rowH = Math.min(92 * s, (maxY - ry) / rows.length);
+    const labelSize = Math.min(36 * s, rowH * 0.42);
+    const barH = Math.min(26 * s, rowH * 0.3);
+
+    ctx.textAlign = "left";
+    for (const r of rows) {
+      ctx.font = `700 ${labelSize}px 'Baloo 2', sans-serif`;
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fillText(r.label, x0, ry);
+
+      ctx.textAlign = "right";
+      ctx.fillText(`${r.lifeExp} yrs`, x0 + barW, ry);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      roundRect(ctx, x0, ry + 16 * s, barW, barH, barH / 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      roundRect(ctx, x0, ry + 16 * s, barW * (r.lifeExp / max), barH, barH / 2);
+      ctx.fill();
+
+      ry += rowH;
+    }
+    ctx.textAlign = "center";
+    return ry;
+  }
+
+  /* ---------- captions ---------- */
+  const TAGS = "#cats #catsofinstagram #catlover #cattok #kittens #catfacts #catlife #catmom #catdad #catlendar";
+
+  function captionFor(p) {
+    if (p.kind === "famous") {
+      return `${p.headline} ${p.body} 🐾\n\nFind out which cat from history matches yours — free at catlendar.com\n\n${TAGS}`;
+    }
+    if (p.kind === "hook") {
+      return `${p.headline} ${p.body}\n\nCats age about four human years for every one of ours — so their "human birthdays" land every few months. Get every one in your calendar, free at catlendar.com 🎂\n\n${TAGS}`;
+    }
+    if (p.kind === "chart") {
+      return `Life expectancy varies more than twofold between cat breeds (VetCompass, 2024, ~8,000 cats).\n\nSee where your cat sits — free at catlendar.com\n\n${TAGS}`;
+    }
+    return `${p.body}\n\nMore cat maths than you bargained for at catlendar.com 🐱\n\n${TAGS}`;
+  }
+
+  /* ---------- preview + export ---------- */
+  const grid = document.getElementById("grid");
+  const status = document.getElementById("status");
+
+  function fileName(p, size) { return `${p.id}--${size.key}.png`; }
+
+  // Preview at feed size to keep the page light.
+  POSTS.forEach((p) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    const c = render(p, 540, 540);
+    card.appendChild(c);
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = p.id;
+    card.appendChild(cap);
+    grid.appendChild(card);
+  });
+
+  async function post(name, blob) {
+    await fetch("http://localhost:4568/", {
+      method: "POST",
+      headers: { "X-Filename": name },
+      body: blob,
+    });
+  }
+
+  document.getElementById("exportBtn").onclick = async () => {
+    const total = POSTS.length * SIZES.length;
+    let n = 0;
+    for (const p of POSTS) {
+      for (const size of SIZES) {
+        const c = render(p, size.w, size.h);
+        const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+        await post(fileName(p, size), blob);
+        status.textContent = `Exported ${++n}/${total}…`;
+      }
+    }
+    status.textContent = `✅ Exported ${n} images to social/`;
+  };
+
+  document.getElementById("capBtn").onclick = async () => {
+    const rows = [["id", "kind", "caption"]];
+    POSTS.forEach((p) => rows.push([p.id, p.kind, captionFor(p)]));
+    const csv = rows
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    await post("captions.csv", new Blob([csv], { type: "text/csv" }));
+    status.textContent = `✅ Wrote captions.csv (${POSTS.length} rows)`;
+  };
+  </script>
+</body>
+</html>

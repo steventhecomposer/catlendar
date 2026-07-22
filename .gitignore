@@ -1,3 +1,6 @@
 .DS_Store
 .vercel
 node_modules/
+
+# Generated social assets — regenerate with tools/studio.html
+social/
