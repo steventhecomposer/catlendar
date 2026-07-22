@@ -49,6 +49,11 @@
     /* Tailwind's CDN build only compiles classes present at load, so
        runtime-toggled selection states live here instead. */
     .est-opt.selected { border-color: #E5989B; background: #FFE5D9; font-weight: 700; }
+    /* Loading bar fills via a keyframe animation rather than a JS-driven
+       transition — requestAnimationFrame can be throttled, which would leave
+       the bar frozen while the reveal timer still fired. */
+    @keyframes loadFill { from { width: 0%; } to { width: 100%; } }
+    #loadBar.filling { animation-name: loadFill; animation-timing-function: linear; animation-fill-mode: forwards; }
     input[type=range] { accent-color: #E5989B; }
     .paw-bg { background-image: radial-gradient(circle at 20% 30%, #FFE5D9 0 2px, transparent 3px),
               radial-gradient(circle at 70% 60%, #FFE5D9 0 2px, transparent 3px); background-size: 90px 90px; }
@@ -206,6 +211,11 @@
         <div class="text-xs font-bold uppercase tracking-widest text-coral mb-1">Did you know?</div>
         <p id="loadFact" class="text-plum/80"></p>
       </div>
+
+      <!-- Bounded progress, so a deliberate pause doesn't read as a hang -->
+      <div class="h-2 bg-cream rounded-full overflow-hidden mt-5">
+        <div id="loadBar" class="h-full bg-coral rounded-full" style="width:0%"></div>
+      </div>
     </div>
 
     <!-- OUTPUT -->
@@ -340,7 +350,7 @@
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="catlendar.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="catlendar.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

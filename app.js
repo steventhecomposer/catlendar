@@ -415,8 +415,10 @@ function renderLogTimeline(data) {
   }
 }
 
-/* A short, deliberate pause before the reveal. It carries a real cat fact,
-   picked to match the breed where we have one, so the wait earns its keep. */
+/* A deliberate pause before the reveal, long enough to actually read the
+   fact it carries. The bar makes the wait feel bounded rather than stuck. */
+const REVEAL_MS = 5000;
+
 function startReveal() {
   const pool = BREED_FACTS[state.breed]
     ? [BREED_FACTS[state.breed], ...CAT_FACTS]
@@ -427,7 +429,15 @@ function startReveal() {
   $("#loading").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
-  setTimeout(finish, 1600);
+  // Restart the fill: drop the class, force a synchronous reflow so the
+  // browser sees the change, then re-add it. No reliance on rAF timing.
+  const bar = $("#loadBar");
+  bar.classList.remove("filling");
+  void bar.offsetWidth;
+  bar.style.animationDuration = `${REVEAL_MS}ms`;
+  bar.classList.add("filling");
+
+  setTimeout(finish, REVEAL_MS);
 }
 
 $("#finishBtn").onclick = startReveal;
