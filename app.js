@@ -417,15 +417,21 @@ function feedWebcalUrl() {
 function refreshSubscribeUI() {
   $("#subBtn").href = feedWebcalUrl();
 
-  // Show how often this particular cat ticks over a human year.
-  const rate = agingRateAt(current.catAge, current.slope);
-  const days = 365.25 / rate;
+  /* Count what actually happens over the next 12 months. Using the
+     instantaneous rate here would over-claim badly for kittens: they gain
+     20 human years/yr for a couple of months, but only 15 across the whole
+     first year, because the curve flattens partway through. */
+  const gained = humanYearsGainedOver(current.catAge, current.slope, 1);
+  const birthdays = Math.round(gained);
+  const days = 365.25 / gained;
+
   let every;
-  if (days < 21) every = `every ${Math.round(days)} days`;
-  else if (days < 60) every = `every ${Math.round(days / 7)} weeks`;
+  if (days < 45) every = `every ${Math.round(days)} days`;
+  else if (days < 75) every = `every ${Math.round(days / 7)} weeks`;
   else every = `every ${Math.round(days / 30.44)} months`;
+
   $("#paceLine").textContent =
-    `${state.name} gains a human year ${every} — that's ${Math.round(rate)} birthdays a year. Get every one.`;
+    `${state.name} gains a human year ${every} — that's ${birthdays} in the next 12 months. Get every one.`;
 }
 
 $("#subBtn").onclick = () => track("subscribed", { method: "webcal" });

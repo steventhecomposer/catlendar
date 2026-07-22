@@ -17,14 +17,28 @@ Static site. No build step, no backend, no tracking. Everything runs in the brow
 
 ## The aging model
 
-Piecewise, matching the published kitten→adult curve:
+`AGE_ANCHORS` holds the standard veterinary values (AAHA/AAFP feline life
+stages, as reproduced by International Cat Care, Purina and IAMS). We
+interpolate linearly between them rather than fitting a smooth curve, so every
+published anchor lands exactly on the number owners and vets recognise:
 
 | Cat age | Human-equivalent |
 |---------|------------------|
-| 6 months | 12 |
+| 3 months | 4 |
+| 6 months | 10 |
 | 1 year | 15 |
+| 18 months | 21 |
 | 2 years | 24 |
 | 3+ years | +4 per year |
+
+Verified against the published table all the way to 18 years = 88.
+
+**Rates.** `agingRateAt()` returns the *instantaneous* gradient, which is only
+valid for spacing a single step — the kitten bands are short, so extrapolating
+it across a year over-claims badly. For any "per year" figure use
+`humanYearsGainedOver()`, which integrates across band changes. A newborn gains
+**15** human years in its first 12 months (not 20, the peak instantaneous rate);
+an adult gains 4.
 
 The `3+` slope is nudged by breed and the optional health toggles
 (indoor-only, long-lived parent) via `slopeFromModifiers()`, clamped to 3.2–4.6

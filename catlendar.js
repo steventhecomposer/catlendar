@@ -15,21 +15,41 @@ const YEAR_DAYS = 365.25;
      2.0+    cat yr  -> +4 human yr per cat yr (health/breed modified)
    `slope` defaults to 4 and is nudged by modifiers.
    ------------------------------------------------------------ */
+/* Published anchor points for cat age -> human-equivalent age. These are
+   the standard veterinary values (AAHA/AAFP feline life stages, as
+   reproduced by International Cat Care, Purina and IAMS): 3 months = 4,
+   6 months = 10, 1 year = 15, 18 months = 21, 2 years = 24, then the
+   familiar "+4 per year". We interpolate linearly between the published
+   points rather than inventing a smooth curve, so every anchor lands
+   exactly on the number vets and owners recognise. */
+const AGE_ANCHORS = [
+  [0, 0],
+  [0.25, 4],
+  [0.5, 10],
+  [1, 15],
+  [1.5, 21],
+  [2, 24],
+];
+
 function catToHuman(catYears, slope = 4) {
   if (catYears <= 0) return 0;
-  if (catYears <= 0.5) return 24 * catYears;            // 0 -> 12
-  if (catYears <= 1)   return 12 + (catYears - 0.5) * 6; // 12 -> 15
-  if (catYears <= 2)   return 15 + (catYears - 1) * 9;   // 15 -> 24
-  return 24 + (catYears - 2) * slope;                    // 24 + ...
+  for (let i = 1; i < AGE_ANCHORS.length; i++) {
+    const [c0, h0] = AGE_ANCHORS[i - 1];
+    const [c1, h1] = AGE_ANCHORS[i];
+    if (catYears <= c1) return h0 + ((catYears - c0) * (h1 - h0)) / (c1 - c0);
+  }
+  return 24 + (catYears - 2) * slope;
 }
 
 /* Inverse: given a target HUMAN age, what CAT age reaches it?
    Used to place milestone events on real calendar dates. */
 function humanToCat(humanYears, slope = 4) {
-  if (humanYears <= 0)  return 0;
-  if (humanYears <= 12) return humanYears / 24;
-  if (humanYears <= 15) return 0.5 + (humanYears - 12) / 6;
-  if (humanYears <= 24) return 1 + (humanYears - 15) / 9;
+  if (humanYears <= 0) return 0;
+  for (let i = 1; i < AGE_ANCHORS.length; i++) {
+    const [c0, h0] = AGE_ANCHORS[i - 1];
+    const [c1, h1] = AGE_ANCHORS[i];
+    if (humanYears <= h1) return c0 + ((humanYears - h0) * (c1 - c0)) / (h1 - h0);
+  }
   return 2 + (humanYears - 24) / slope;
 }
 
@@ -89,17 +109,29 @@ function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-/* How fast the cat is currently gaining human-equivalent years — the
-   slope of the aging curve in the band they're currently in. */
+/* How fast the cat is gaining human-equivalent years right now — the
+   gradient of whichever anchor segment they're currently in. This is an
+   INSTANTANEOUS rate: the kitten bands are short, so never extrapolate it
+   across a whole year. Use humanYearsGainedOver() for "per year" claims. */
 function agingRateAt(catYears, slope) {
-  if (catYears <= 0.5) return 24;
-  if (catYears <= 1) return 6;
-  if (catYears <= 2) return 9;
+  for (let i = 1; i < AGE_ANCHORS.length; i++) {
+    const [c0, h0] = AGE_ANCHORS[i - 1];
+    const [c1, h1] = AGE_ANCHORS[i];
+    if (catYears <= c1) return (h1 - h0) / (c1 - c0);
+  }
   return slope;
+}
+
+/* Human-equivalent years actually gained over the next `years` of real
+   time. Integrates across band changes, so it stays honest for kittens. */
+function humanYearsGainedOver(catYears, slope, years = 1) {
+  return catToHuman(catYears + years, slope) - catToHuman(catYears, slope);
 }
 
 function paceNote(name, date, birth, slope) {
   const catAge = catAgeYearsAt(birth, date);
+  // Spacing to the NEXT tick uses the instantaneous rate, which is correct
+  // for a single step even inside a short kitten band.
   const rate = agingRateAt(catAge, slope);
   const days = YEAR_DAYS / rate;
   let every;
@@ -323,5 +355,6 @@ function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, l
 // Export for browser + tests.
 if (typeof module !== "undefined") {
   module.exports = { catToHuman, humanToCat, slopeFromModifiers, BREEDS,
-    buildEvents, generateICS, computeCat, catAgeYearsAt, agingRateAt, ordinal };
+    buildEvents, generateICS, computeCat, catAgeYearsAt, agingRateAt, ordinal,
+    humanYearsGainedOver, AGE_ANCHORS };
 }
