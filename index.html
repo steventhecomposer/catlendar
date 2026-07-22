@@ -24,6 +24,12 @@
 
   <!-- Emoji favicon, no extra request -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>" />
+  <!-- Vercel Web Analytics — cookieless, so no consent banner needed -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -111,6 +117,28 @@
         <h2 class="text-2xl font-bold mb-1">Which one's basically your cat?</h2>
         <p class="text-plum/60 mb-4">Pick the vibe, not the pedigree. 🎨</p>
         <div id="breedGrid" class="grid grid-cols-2 gap-3"></div>
+
+        <!-- Optional photo. Stays on-device: never uploaded anywhere. -->
+        <div class="mt-4 bg-cream rounded-2xl p-4 text-center">
+          <div id="photoEmpty">
+            <label for="photoInput"
+              class="inline-block bg-white border-2 border-coral text-coral font-bold px-5 py-2.5 rounded-full cursor-pointer hover:bg-coral/5">
+              📸 Add their photo
+            </label>
+            <p class="text-xs text-plum/50 mt-2">
+              Makes the share card actually theirs. Stays on your device — never uploaded. 🔒
+            </p>
+          </div>
+          <div id="photoPreview" class="hidden">
+            <img id="photoImg" alt="Your cat" class="w-24 h-24 rounded-full object-cover mx-auto ring-4 ring-white shadow-lg" />
+            <div class="flex gap-2 justify-center mt-3">
+              <label for="photoInput" class="text-coral font-bold text-sm underline cursor-pointer">Change</label>
+              <button id="photoRemove" class="text-plum/50 font-bold text-sm underline">Remove</button>
+            </div>
+          </div>
+          <input id="photoInput" type="file" accept="image/*" class="hidden" />
+        </div>
+
         <div class="flex justify-between mt-6">
           <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
           <button class="next bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
@@ -175,6 +203,7 @@
       <!-- Cat Card (also rendered to canvas for sharing) -->
       <div id="catCard" class="bg-gradient-to-br from-peach to-coral text-white rounded-3xl shadow-xl p-6 text-center">
         <div id="cardEmoji" class="text-6xl mb-1">🐱</div>
+        <img id="cardPhoto" alt="" class="hidden w-28 h-28 rounded-full object-cover mx-auto mb-2 ring-4 ring-white/70 shadow-lg" />
         <h2 id="cardName" class="text-3xl font-extrabold"></h2>
         <p id="cardBreed" class="opacity-90 -mt-1"></p>
         <div class="my-4">
@@ -246,7 +275,7 @@
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="catlendar.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="catlendar.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

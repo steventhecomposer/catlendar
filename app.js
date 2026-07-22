@@ -7,6 +7,50 @@ const state = { step: 1, name: "", dob: "", breed: "shorthair", indoor: true, ge
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
+/* ---------- Analytics ----------
+   Vercel Web Analytics. Cookieless and no personal data leaves the page —
+   we only ever send event names and a platform string. */
+function track(name, data) {
+  try { window.va && window.va("event", { name, data }); } catch (e) { /* never break the app */ }
+}
+
+/* ---------- Cat photo (entirely client-side) ----------
+   The file is turned into an object URL and drawn locally. It is never
+   uploaded, so there is no storage, no accounts and nothing to moderate. */
+let catPhoto = null;      // HTMLImageElement, once decoded
+let catPhotoUrl = null;   // object URL, revoked on replace
+
+function clearPhoto() {
+  if (catPhotoUrl) URL.revokeObjectURL(catPhotoUrl);
+  catPhoto = null;
+  catPhotoUrl = null;
+  $("#photoPreview").classList.add("hidden");
+  $("#photoEmpty").classList.remove("hidden");
+  $("#photoInput").value = "";
+}
+
+$("#photoInput").onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { toast("That's not an image 🙀"); return; }
+
+  if (catPhotoUrl) URL.revokeObjectURL(catPhotoUrl);
+  catPhotoUrl = URL.createObjectURL(file);
+
+  const img = new Image();
+  img.onload = () => {
+    catPhoto = img;
+    $("#photoImg").src = catPhotoUrl;
+    $("#photoPreview").classList.remove("hidden");
+    $("#photoEmpty").classList.add("hidden");
+    track("photo_added");
+  };
+  img.onerror = () => { toast("Couldn't read that image 😿"); clearPhoto(); };
+  img.src = catPhotoUrl;
+};
+
+$("#photoRemove").onclick = clearPhoto;
+
 /* ---------- Breed grid ---------- */
 function renderBreeds() {
   const grid = $("#breedGrid");
@@ -46,6 +90,7 @@ function validateStep(n) {
 
 $$(".next").forEach((btn) => btn.onclick = () => {
   if (!validateStep(state.step)) return;
+  if (state.step === 1) track("started");   // committed a name = real intent
   showStep(state.step + 1);
 });
 $$(".back").forEach((btn) => btn.onclick = () => showStep(state.step - 1));
@@ -160,7 +205,16 @@ function finish() {
   const humanR = Math.round(current.humanAge * 10) / 10;
   const b = current.breedInfo;
 
-  $("#cardEmoji").textContent = b.emoji;
+  // A real photo replaces the breed emoji when one was chosen.
+  if (catPhoto) {
+    $("#cardPhoto").src = catPhotoUrl;
+    $("#cardPhoto").classList.remove("hidden");
+    $("#cardEmoji").classList.add("hidden");
+  } else {
+    $("#cardPhoto").classList.add("hidden");
+    $("#cardEmoji").classList.remove("hidden");
+    $("#cardEmoji").textContent = b.emoji;
+  }
   $("#cardName").textContent = state.name;
   $("#cardBreed").textContent = b.label;
   $("#cardHuman").textContent = humanR;
@@ -171,6 +225,8 @@ function finish() {
   renderTimeline(current.events);
   renderNextUp(current.events);
   renderLogTimeline(current);
+
+  track("completed", { breed: state.breed, photo: catPhoto ? "yes" : "no" });
 
   $("#onboard").classList.add("hidden");
   $("#output").classList.remove("hidden");
@@ -334,6 +390,7 @@ $("#skipBtn").onclick = finish;
 
 /* ---------- .ics download ---------- */
 $("#dlBtn").onclick = () => {
+  track("ics_downloaded");
   const ics = generateICS(current.cat);
   const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -363,14 +420,23 @@ function drawCard() {
   const b = current.breedInfo;
   const humanR = Math.round(current.humanAge * 10) / 10;
 
-  ctx.font = "160px 'Baloo 2', sans-serif";
-  ctx.fillText(b.emoji, W / 2, 260);
+  // The photo needs more headroom than the emoji, so the name/breed
+  // baselines shift down a touch when one is present.
+  let nameY = 380;
+  if (catPhoto) {
+    drawCircularPhoto(ctx, catPhoto, W / 2, 200, 118);
+    nameY = 415;
+  } else {
+    ctx.font = "160px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
+    ctx.fillText(b.emoji, W / 2, 260);
+  }
 
+  ctx.fillStyle = "#fff";
   ctx.font = "800 90px 'Baloo 2', sans-serif";
-  ctx.fillText(state.name, W / 2, 380);
+  ctx.fillText(state.name, W / 2, nameY);
 
   ctx.font = "600 44px 'Baloo 2', sans-serif";
-  ctx.fillText(b.label, W / 2, 440);
+  ctx.fillText(b.label, W / 2, nameY + 60);
 
   ctx.font = "800 300px 'Baloo 2', sans-serif";
   ctx.fillText(String(humanR), W / 2, 720);
@@ -393,6 +459,28 @@ function drawCard() {
   ctx.fillText("🐱 made with Catlendar", W / 2, 1020);
 }
 
+/* Cover-fit the photo into a circle, cropping the overflow rather than
+   squashing it, then ring it in white so it reads against the gradient. */
+function drawCircularPhoto(ctx, img, cx, cy, r) {
+  const scale = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
+  const w = img.naturalWidth * scale;
+  const h = img.naturalHeight * scale;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.stroke();
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -404,6 +492,7 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 $("#shareBtn").onclick = async () => {
+  track("shared", { platform: "cat_card" });
   drawCard();
   const c = $("#shareCanvas");
   c.toBlob(async (blob) => {
@@ -469,6 +558,7 @@ async function shareToInstagram() {
 $$(".shareBtn").forEach((btn) => btn.onclick = async () => {
   if (!current) return;
   const kind = btn.dataset.share;
+  track("shared", { platform: kind });
   const url = shareUrl();
   const text = shareText();
 
