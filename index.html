@@ -40,6 +40,9 @@
     .step.active { display: block; animation: pop .35s ease; }
     @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
     .breed-card.selected { outline: 3px solid #E5989B; background: #FFE5D9; transform: translateY(-3px); }
+    /* Tailwind's CDN build only compiles classes present at load, so
+       runtime-toggled selection states live here instead. */
+    .est-opt.selected { border-color: #E5989B; background: #FFE5D9; font-weight: 700; }
     input[type=range] { accent-color: #E5989B; }
     .paw-bg { background-image: radial-gradient(circle at 20% 30%, #FFE5D9 0 2px, transparent 3px),
               radial-gradient(circle at 70% 60%, #FFE5D9 0 2px, transparent 3px); background-size: 90px 90px; }
@@ -73,12 +76,29 @@
         <p class="text-plum/60 mb-4">Birthday or adoption day — an estimate is totally fine. 🎂</p>
         <input id="catDob" type="date"
           class="w-full text-lg px-4 py-3 rounded-xl border-2 border-peach/40 focus:border-coral outline-none" />
-        <div class="mt-3 flex flex-wrap gap-2 text-sm">
-          <span class="text-plum/50 self-center">Not sure? Roughly:</span>
-          <button class="est bg-peach/20 px-3 py-1 rounded-full hover:bg-peach/40" data-months="4">A kitten</button>
-          <button class="est bg-peach/20 px-3 py-1 rounded-full hover:bg-peach/40" data-months="18">~1.5 yrs</button>
-          <button class="est bg-peach/20 px-3 py-1 rounded-full hover:bg-peach/40" data-months="48">~4 yrs</button>
-          <button class="est bg-peach/20 px-3 py-1 rounded-full hover:bg-peach/40" data-months="96">Senior</button>
+        <button id="estToggle" class="mt-3 text-coral font-bold text-sm underline decoration-2 underline-offset-2">
+          Don't know their birthday? Work it out →
+        </button>
+
+        <!-- Vet-style age estimator: the checks a vet actually uses -->
+        <div id="estPanel" class="hidden mt-3 bg-cream rounded-2xl p-4">
+          <p class="text-sm text-plum/70 mb-3">Same two checks a vet uses. Have a quick look at your cat 🔍</p>
+
+          <div class="mb-3">
+            <div class="font-bold text-sm mb-2">🦷 Their teeth</div>
+            <div class="grid gap-2" id="teethOpts"></div>
+          </div>
+
+          <div class="mb-3">
+            <div class="font-bold text-sm mb-2">👁️ Their eyes</div>
+            <div class="grid gap-2" id="eyesOpts"></div>
+          </div>
+
+          <div id="estResult" class="hidden bg-white rounded-xl px-4 py-3 text-center">
+            <div class="text-sm text-plum/60">Best estimate</div>
+            <div id="estAge" class="text-2xl font-extrabold text-coral"></div>
+            <button id="estApply" class="mt-2 bg-coral text-white font-bold px-5 py-2 rounded-full text-sm">Use this date</button>
+          </div>
         </div>
         <div class="flex justify-between mt-6">
           <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
@@ -97,21 +117,55 @@
         </div>
       </section>
 
-      <!-- Step 4: Modifiers -->
+      <!-- Step 4: Evidence-based lifestyle factors -->
       <section class="step" data-step="4">
-        <h2 class="text-2xl font-bold mb-1">Fine-tune the crystal ball 🔮</h2>
-        <p class="text-plum/60 mb-4">Optional — these gently nudge the milestone timing. Skip if you like.</p>
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-3 cursor-pointer">
-          <span>🏠 Indoor-only lifestyle</span>
-          <input id="modIndoor" type="checkbox" checked class="w-5 h-5 accent-coral" />
+        <h2 class="text-2xl font-bold mb-1">Let's get to know your cat 🐾</h2>
+        <p class="text-plum/60 mb-4">
+          Four quick things. Each one comes from a UK study of nearly 8,000 cats — they sharpen the projections.
+        </p>
+
+        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+          <span class="pr-3">
+            <span class="font-bold">✂️ Neutered or spayed</span>
+            <span class="block text-xs text-plum/55">Adds about a year on average — the single biggest factor</span>
+          </span>
+          <input id="modNeutered" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
         </label>
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-3 cursor-pointer">
-          <span>🧬 A parent lived past 18</span>
-          <input id="modGenes" type="checkbox" class="w-5 h-5 accent-coral" />
+
+        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+          <span class="pr-3">
+            <span class="font-bold">🏠 Indoor-only</span>
+            <span class="block text-xs text-plum/55">Far fewer road accidents, fights and infections</span>
+          </span>
+          <input id="modIndoor" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
         </label>
-        <div class="flex justify-between mt-6">
+
+        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+          <span class="pr-3">
+            <span class="font-bold">⚖️ A healthy weight for their build</span>
+            <span class="block text-xs text-plum/55">Lifespan dips either side of the ideal — too heavy or too thin</span>
+          </span>
+          <input id="modWeight" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
+        </label>
+
+        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-3 cursor-pointer">
+          <span class="pr-3">
+            <span class="font-bold">🧬 A parent lived past 18</span>
+            <span class="block text-xs text-plum/55">Longevity runs in families, if you happen to know</span>
+          </span>
+          <input id="modGenes" type="checkbox" class="w-5 h-5 accent-coral shrink-0" />
+        </label>
+
+        <p class="text-xs text-plum/45 mb-4">
+          A bit of fun grounded in real data — never a substitute for your vet. 💛
+        </p>
+
+        <div class="flex items-center justify-between">
           <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
-          <button id="finishBtn" class="bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">See the results ✨</button>
+          <div class="flex items-center gap-1">
+            <button id="skipBtn" class="text-plum/55 font-bold px-4 py-3 hover:text-plum">Skip</button>
+            <button id="finishBtn" class="bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">See the results ✨</button>
+          </div>
         </div>
       </section>
     </div>
@@ -192,7 +246,7 @@
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="catlendar.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="catlendar.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

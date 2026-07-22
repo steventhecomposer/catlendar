@@ -50,13 +50,87 @@ $$(".next").forEach((btn) => btn.onclick = () => {
 });
 $$(".back").forEach((btn) => btn.onclick = () => showStep(state.step - 1));
 
-// Age estimate shortcuts -> set the date picker N months back.
-$$(".est").forEach((btn) => btn.onclick = () => {
-  const months = +btn.dataset.months;
+/* ---------- Vet-style age estimator ----------
+   Teeth are the primary indicator vets use; lens haze (lenticular sclerosis)
+   and iris atrophy only appear around 10+, so eyes act as a corroborator
+   rather than a standalone signal. Months are midpoints of each band. */
+const TEETH_BANDS = [
+  { label: "Tiny, needle-sharp baby teeth", months: 3 },
+  { label: "Bright white, nothing on them", months: 15 },
+  { label: "A little tartar on the back ones", months: 42 },
+  { label: "Yellowing, tartar you can see", months: 84 },
+  { label: "Worn down, maybe one missing", months: 144 },
+];
+
+const EYE_BANDS = [
+  { label: "Crystal clear and bright", adjust: 0.9 },
+  { label: "Normal for their age", adjust: 1 },
+  { label: "A faint bluish haze in the centre", adjust: 1.35 },
+];
+
+let estTeeth = null, estEyes = 1;
+
+function optionButton(label, onPick) {
+  const b = document.createElement("button");
+  b.className = "est-opt text-left text-sm bg-white rounded-xl px-3 py-2 hover:bg-peach/20 border-2 border-transparent";
+  b.textContent = label;
+  b.onclick = () => { onPick(b); };
+  return b;
+}
+
+function selectIn(container, chosen) {
+  container.querySelectorAll(".est-opt").forEach((el) =>
+    el.classList.toggle("selected", el === chosen));
+}
+
+function renderEstimator() {
+  const t = $("#teethOpts"), e = $("#eyesOpts");
+  TEETH_BANDS.forEach((band) => t.appendChild(optionButton(band.label, (btn) => {
+    estTeeth = band.months; selectIn(t, btn); updateEstimate();
+  })));
+  EYE_BANDS.forEach((band) => e.appendChild(optionButton(band.label, (btn) => {
+    estEyes = band.adjust; selectIn(e, btn); updateEstimate();
+  })));
+}
+
+function estimatedMonths() {
+  if (estTeeth === null) return null;
+  // Kittens are dated by teeth alone — eye changes carry no signal that young.
+  const months = estTeeth <= 6 ? estTeeth : estTeeth * estEyes;
+  return Math.round(months);
+}
+
+function humanReadableAge(months) {
+  if (months < 12) return `about ${months} months old`;
+  const y = months / 12;
+  return `about ${y < 2 ? y.toFixed(1) : Math.round(y)} year${Math.round(y) === 1 && y < 2 ? "" : "s"} old`;
+}
+
+function updateEstimate() {
+  const m = estimatedMonths();
+  if (m === null) return;
+  $("#estResult").classList.remove("hidden");
+  $("#estAge").textContent = humanReadableAge(m);
+}
+
+$("#estToggle").onclick = () => {
+  const p = $("#estPanel");
+  p.classList.toggle("hidden");
+  $("#estToggle").textContent = p.classList.contains("hidden")
+    ? "Don't know their birthday? Work it out →"
+    : "Hide the estimator ↑";
+};
+
+$("#estApply").onclick = () => {
+  const m = estimatedMonths();
+  if (m === null) return;
   const d = new Date();
-  d.setMonth(d.getMonth() - months);
+  d.setMonth(d.getMonth() - m);
   $("#catDob").value = d.toISOString().slice(0, 10);
-});
+  $("#estPanel").classList.add("hidden");
+  $("#estToggle").textContent = "Don't know their birthday? Work it out →";
+  toast("Estimated birthday set 🎂");
+};
 
 /* ---------- Tagline picker (matches current life stage) ---------- */
 function taglineFor(human) {
@@ -77,7 +151,10 @@ function finish() {
   const birth = new Date(state.dob + "T00:00:00");
   current = computeCat({
     name: state.name, birth, breed: state.breed,
-    indoorOnly: $("#modIndoor").checked, longLivedParent: $("#modGenes").checked,
+    indoorOnly: $("#modIndoor").checked,
+    neutered: $("#modNeutered").checked,
+    healthyWeight: $("#modWeight").checked,
+    longLivedParent: $("#modGenes").checked,
   });
 
   const humanR = Math.round(current.humanAge * 10) / 10;
@@ -252,6 +329,9 @@ function renderLogTimeline(data) {
 
 $("#finishBtn").onclick = finish;
 
+// Skip = accept the defaults rather than answering. Same destination.
+$("#skipBtn").onclick = finish;
+
 /* ---------- .ics download ---------- */
 $("#dlBtn").onclick = () => {
   const ics = generateICS(current.cat);
@@ -421,3 +501,4 @@ $("#restart").onclick = () => {
 
 /* ---------- Init ---------- */
 renderBreeds();
+renderEstimator();

@@ -35,12 +35,25 @@ function humanToCat(humanYears, slope = 4) {
 
 /* Modifiers gently reshape the 3+ slope and life expectancy.
    Lower slope = ages slower = longer projected life. */
-function slopeFromModifiers({ indoorOnly = true, longLivedParent = false, breedFactor = 1 } = {}) {
+/* Weightings are scaled from the 2024 VetCompass UK life-table study
+   (Teng et al., J Feline Med Surg) — ~8,000 cats. Effect sizes there are in
+   years of life expectancy; we express them here as a gentler/steeper aging
+   slope, keeping their relative magnitudes. Neutering is the largest single
+   factor, so it moves the needle most. */
+function slopeFromModifiers({
+  indoorOnly = true,
+  neutered = true,
+  healthyWeight = true,
+  longLivedParent = false,
+  breedFactor = 1,
+} = {}) {
   let slope = 4;
-  if (indoorOnly) slope -= 0.25;        // indoor cats age a touch gentler
-  if (longLivedParent) slope -= 0.25;   // good genes
-  slope *= breedFactor;                 // breed-specific tweak
-  return Math.max(3.2, Math.min(4.6, slope));
+  if (neutered) slope -= 0.35;        // ~+1.07 yr life expectancy
+  if (indoorOnly) slope -= 0.25;      // fewer trauma/infection deaths
+  if (healthyWeight) slope -= 0.15;   // lifespan falls either side of ideal
+  if (longLivedParent) slope -= 0.2;  // heritable longevity
+  slope *= breedFactor;               // crossbreds outlive purebreds
+  return Math.max(3.0, Math.min(4.6, slope));
 }
 
 /* ------------------------------------------------------------
@@ -242,9 +255,11 @@ function generateICS(cat) {
 }
 
 /* Convenience: everything the UI needs in one call. */
-function computeCat({ name, birth, breed, indoorOnly, longLivedParent }) {
+function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, longLivedParent }) {
   const be = BREEDS[breed] || BREEDS.shorthair;
-  const slope = slopeFromModifiers({ indoorOnly, longLivedParent, breedFactor: be.breedFactor });
+  const slope = slopeFromModifiers({
+    indoorOnly, neutered, healthyWeight, longLivedParent, breedFactor: be.breedFactor,
+  });
   const catAge = catAgeYearsAt(birth);
   const humanAge = catToHuman(catAge, slope);
   const cat = { name, birth, breed, slope };
