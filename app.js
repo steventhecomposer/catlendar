@@ -225,6 +225,7 @@ function finish() {
   renderTimeline(current.events);
   renderNextUp(current.events);
   renderLogTimeline(current);
+  refreshSubscribeUI();
 
   track("completed", { breed: state.breed, photo: catPhoto ? "yes" : "no" });
 
@@ -387,6 +388,57 @@ $("#finishBtn").onclick = finish;
 
 // Skip = accept the defaults rather than answering. Same destination.
 $("#skipBtn").onclick = finish;
+
+/* ---------- Live subscription feed ----------
+   The feed URL carries everything needed to rebuild the calendar, so the
+   server can keep generating new events long after the user forgets about us. */
+function feedParams() {
+  const p = new URLSearchParams({
+    n: state.name,
+    d: state.dob,
+    b: state.breed,
+    i: $("#modIndoor").checked ? "1" : "0",
+    s: $("#modNeutered").checked ? "1" : "0",
+    w: $("#modWeight").checked ? "1" : "0",
+    g: $("#modGenes").checked ? "1" : "0",
+  });
+  return p.toString();
+}
+
+function feedHttpUrl() {
+  return `${window.location.origin}/api/calendar?${feedParams()}`;
+}
+
+// webcal:// makes Apple Calendar / Outlook offer to subscribe directly.
+function feedWebcalUrl() {
+  return `webcal://${window.location.host}/api/calendar?${feedParams()}`;
+}
+
+function refreshSubscribeUI() {
+  $("#subBtn").href = feedWebcalUrl();
+
+  // Show how often this particular cat ticks over a human year.
+  const rate = agingRateAt(current.catAge, current.slope);
+  const days = 365.25 / rate;
+  let every;
+  if (days < 21) every = `every ${Math.round(days)} days`;
+  else if (days < 60) every = `every ${Math.round(days / 7)} weeks`;
+  else every = `every ${Math.round(days / 30.44)} months`;
+  $("#paceLine").textContent =
+    `${state.name} gains a human year ${every} — that's ${Math.round(rate)} birthdays a year. Get every one.`;
+}
+
+$("#subBtn").onclick = () => track("subscribed", { method: "webcal" });
+
+$("#copyFeed").onclick = async () => {
+  track("subscribed", { method: "copy_link" });
+  try {
+    await navigator.clipboard.writeText(feedHttpUrl());
+    toast("Feed link copied 🔗");
+  } catch (e) {
+    toast("Couldn't copy — try the subscribe button");
+  }
+};
 
 /* ---------- .ics download ---------- */
 $("#dlBtn").onclick = () => {

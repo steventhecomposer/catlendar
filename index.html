@@ -214,11 +214,33 @@
         <p id="cardReal" class="opacity-90 text-sm mt-3"></p>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 mt-4">
-        <button id="dlBtn" class="bg-coral text-white font-bold px-4 py-3 rounded-full hover:brightness-105">📅 Add to Calendar (.ics)</button>
-        <button id="shareBtn" class="bg-white border-2 border-coral text-coral font-bold px-4 py-3 rounded-full hover:bg-coral/5">📸 Share Cat Card</button>
+      <!-- Subscribe is the primary action: the feed keeps updating forever -->
+      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4 text-center">
+        <h3 class="text-xl font-bold">Never miss a cat year 🎂</h3>
+        <p id="paceLine" class="text-plum/70 text-sm mt-1 mb-4"></p>
+
+        <a id="subBtn" href="#"
+          class="block bg-coral text-white font-bold px-4 py-4 rounded-full hover:brightness-105">
+          📅 Subscribe in my calendar
+        </a>
+        <p class="text-plum/50 text-xs mt-2">
+          Live feed — new milestones appear automatically, forever. Works with Apple Calendar & Google Calendar.
+        </p>
+
+        <div class="flex gap-2 mt-3">
+          <button id="copyFeed" class="flex-1 bg-cream text-plum font-bold px-3 py-2.5 rounded-full text-sm hover:bg-peach/20">🔗 Copy feed link</button>
+          <button id="dlBtn" class="flex-1 bg-cream text-plum font-bold px-3 py-2.5 rounded-full text-sm hover:bg-peach/20">⬇️ One-off .ics</button>
+        </div>
+        <details class="mt-3 text-left">
+          <summary class="text-xs text-plum/50 cursor-pointer">Using Google Calendar on desktop?</summary>
+          <p class="text-xs text-plum/60 mt-2">
+            Copy the feed link, then in Google Calendar go to
+            <strong>Other calendars → + → From URL</strong> and paste it.
+          </p>
+        </details>
       </div>
-      <p class="text-center text-plum/50 text-xs mt-2">The .ics imports into Google Calendar, Apple Calendar & Outlook.</p>
+
+      <button id="shareBtn" class="w-full bg-white border-2 border-coral text-coral font-bold px-4 py-3 rounded-full hover:bg-coral/5 mt-3">📸 Share Cat Card</button>
 
       <!-- NEXT UP highlight -->
       <div id="nextUp" class="bg-white rounded-3xl shadow-xl p-6 mt-4 border-l-8 border-coral">
@@ -275,7 +297,7 @@
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="catlendar.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="catlendar.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

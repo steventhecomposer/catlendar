@@ -83,6 +83,32 @@ function fmtHuman(h) {
   return Math.round(h * 10) / 10;
 }
 
+function ordinal(n) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+/* How fast the cat is currently gaining human-equivalent years — the
+   slope of the aging curve in the band they're currently in. */
+function agingRateAt(catYears, slope) {
+  if (catYears <= 0.5) return 24;
+  if (catYears <= 1) return 6;
+  if (catYears <= 2) return 9;
+  return slope;
+}
+
+function paceNote(name, date, birth, slope) {
+  const catAge = catAgeYearsAt(birth, date);
+  const rate = agingRateAt(catAge, slope);
+  const days = YEAR_DAYS / rate;
+  let every;
+  if (days < 21) every = `about every ${Math.round(days)} days`;
+  else if (days < 60) every = `about every ${Math.round(days / 7)} weeks`;
+  else every = `about every ${Math.round(days / 30.44)} months`;
+  return `Right now ${name} gains a human year ${every}. 🐾`;
+}
+
 /* ------------------------------------------------------------
    4) EVENT MODEL
    Two kinds of events, both emitted as all-day calendar entries:
@@ -128,7 +154,9 @@ function buildEvents(cat) {
   for (const m of HUMAN_MILESTONES) {
     const catAge = humanToCat(m.h, slope);
     const date = addCatYears(birth, catAge);
-    if (date > horizon) continue;
+    // Forward-looking only — nobody wants years of past events dropped
+    // into their calendar when they subscribe.
+    if (date < now || date > horizon) continue;
     events.push({
       date,
       icon: m.icon,
@@ -140,7 +168,7 @@ function buildEvents(cat) {
   // Developmental milestones keyed to cat age.
   for (const d of CAT_DEV_MILESTONES) {
     const date = addCatYears(birth, d.c);
-    if (date > horizon) continue;
+    if (date < now || date > horizon) continue;
     const human = fmtHuman(catToHuman(d.c, slope));
     events.push({
       date,
@@ -150,17 +178,39 @@ function buildEvents(cat) {
     });
   }
 
-  // Yearly "gotcha/birthday" recurring anchor: one all-day event per
-  // cat birthday announcing the new human-equivalent age.
+  // The real birthday — one per trip around the sun.
   for (let y = 1; y <= horizonYears; y++) {
     const date = addCatYears(birth, y);
     if (date < now || date > horizon) continue;
     const human = fmtHuman(catToHuman(y, slope));
     events.push({
       date,
+      icon: "🎉",
+      summary: `Catlendar: ${name}'s ${ordinal(y)} Birthday! 🎉`,
+      description: `Happy birthday, ${name}! ${y} trip${y === 1 ? "" : "s"} around the sun ≈ ${human} human years.`,
+    });
+  }
+
+  /* Every human-equivalent year, not just every calendar year. Cats gain
+     roughly four human years per year as adults (and one every couple of
+     weeks as kittens), so these land far more often than a birthday —
+     which is the whole point of subscribing. Milestone ages are skipped
+     here because they already have their own, better-titled event. */
+  const milestoneAges = new Set(HUMAN_MILESTONES.map((m) => m.h));
+  const humanNow = catToHuman(catAgeYearsAt(birth, now), slope);
+  const humanAtHorizon = catToHuman(catAgeYearsAt(birth, horizon), slope);
+
+  for (let h = Math.max(1, Math.ceil(humanNow)); h <= Math.floor(humanAtHorizon); h++) {
+    if (milestoneAges.has(h)) continue;
+    const date = addCatYears(birth, humanToCat(h, slope));
+    if (date < now || date > horizon) continue;
+    events.push({
+      date,
       icon: "🎂",
-      summary: `Catlendar: ${name} turns ${y} 🎂 (${human} in human years)`,
-      description: `Happy birthday, ${name}! ${y} trips around the sun ≈ ${human} human years.`,
+      summary: `Catlendar: ${name} is now ${h} in human years 🎂`,
+      description:
+        `${name} reaches ${h} human-equivalent years today.\n\n` +
+        `${paceNote(name, date, birth, slope)}`,
     });
   }
 
@@ -227,6 +277,10 @@ function generateICS(cat) {
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${icsEscape(cat.name)}'s Catlendar`,
     "X-WR-TIMEZONE:UTC",
+    // Tell subscribing clients how often to re-fetch the feed.
+    "REFRESH-INTERVAL;VALUE=DURATION:P1D",
+    "X-PUBLISHED-TTL:P1D",
+    `X-WR-CALDESC:${icsEscape(`Every human-equivalent year of ${cat.name}'s life, plus milestones.`)}`,
   ];
 
   events.forEach((ev, i) => {
@@ -269,5 +323,5 @@ function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, l
 // Export for browser + tests.
 if (typeof module !== "undefined") {
   module.exports = { catToHuman, humanToCat, slopeFromModifiers, BREEDS,
-    buildEvents, generateICS, computeCat, catAgeYearsAt };
+    buildEvents, generateICS, computeCat, catAgeYearsAt, agingRateAt, ordinal };
 }
