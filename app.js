@@ -3,7 +3,7 @@
    Depends on catlendar.js (loaded first).
    ============================================================ */
 
-const state = { step: 1, name: "", dob: "", breed: "shorthair", indoor: true, genes: false };
+const state = { step: 1, name: "", dob: "", breed: "moggie", indoor: true, genes: false };
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
 
@@ -189,6 +189,35 @@ function taglineFor(human) {
   return "A legend. A treasure. A senior icon. 🥇";
 }
 
+/* ---------- Life stage + famous cat ---------- */
+function renderStageAndFamous() {
+  const { stage, nextStage, catAge, famous, lifeExp } = current;
+
+  $("#stageEmoji").textContent = stage.emoji;
+  $("#stageLabel").textContent = stage.label;
+  $("#stageBlurb").textContent = `${state.name}: ${stage.blurb}`;
+
+  if (nextStage) {
+    const yrs = Math.max(0, nextStage.from - catAge);
+    const when = yrs < 1 ? `${Math.round(yrs * 12)} months` : `${yrs.toFixed(1).replace(/\.0$/, "")} years`;
+    $("#stageNext").textContent = `Next up: ${nextStage.label} ${nextStage.emoji} in about ${when}.`;
+  } else {
+    $("#stageNext").textContent = "The final and most prestigious stage. 🏆";
+  }
+
+  /* Longevity shown as progress toward the world record rather than a
+     countdown against life expectancy — same data, no memento mori. */
+  const pct = Math.min(100, (catAge / OLDEST_CAT_YEARS) * 100);
+  $("#recordBar").style.width = `${Math.max(2, pct)}%`;
+  $("#recordPct").textContent = `${pct.toFixed(1)}%`;
+  $("#recordNote").textContent =
+    `Creme Puff holds the record at ${OLDEST_CAT_YEARS}. Cats like ${state.name} typically reach around ${Math.round(lifeExp)}.`;
+
+  $("#famousEmoji").textContent = famous.emoji;
+  $("#famousText").innerHTML =
+    `<strong>${famous.name}</strong> ${famous.fact}`;
+}
+
 /* ---------- Compute + render output ---------- */
 let current = null;
 
@@ -225,11 +254,13 @@ function finish() {
   renderTimeline(current.events);
   renderNextUp(current.events);
   renderLogTimeline(current);
+  renderStageAndFamous();
   refreshSubscribeUI();
 
   track("completed", { breed: state.breed, photo: catPhoto ? "yes" : "no" });
 
   $("#onboard").classList.add("hidden");
+  $("#loading").classList.add("hidden");
   $("#output").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -299,7 +330,7 @@ function logX(monthsFromNow) {
 }
 
 function renderLogTimeline(data) {
-  const { events, cat, slope, catAge } = data;
+  const { events, cat, catAge } = data;
   const now = new Date();
   const W = 1000, H = 300, PAD_L = 30, PAD_R = 30, BASE = 210, TOP = 60;
   const innerW = W - PAD_L - PAD_R;
@@ -307,8 +338,8 @@ function renderLogTimeline(data) {
   const horizon = new Date(now.getTime() + TL_YEARS * 365.25 * 86400000);
   const upcoming = events.filter((e) => e.date >= now && e.date <= horizon);
 
-  const humanNow = catToHuman(catAge, slope);
-  const humanEnd = catToHuman(catAge + TL_YEARS, slope);
+  const humanNow = catToHuman(catAge);
+  const humanEnd = catToHuman(catAge + TL_YEARS);
   const yFor = (h) => BASE - ((h - humanNow) / (humanEnd - humanNow || 1)) * (BASE - TOP);
 
   // Aging curve sampled across the log-scaled axis.
@@ -317,7 +348,7 @@ function renderLogTimeline(data) {
     const frac = i / 100;
     // invert logX to get real months at this x fraction
     const months = Math.pow(1 + TL_MAX_MONTHS, frac) - 1;
-    const h = catToHuman(catAge + months / 12, slope);
+    const h = catToHuman(catAge + months / 12);
     const x = PAD_L + frac * innerW;
     curve += `${i ? "L" : "M"}${x.toFixed(1)},${yFor(h).toFixed(1)}`;
   }
@@ -336,7 +367,7 @@ function renderLogTimeline(data) {
     const months = (ev.date - now) / (86400000 * 30.4375);
     const x = PAD_L + logX(months) * innerW;
     const catAtEv = catAge + months / 12;
-    const y = yFor(catToHuman(catAtEv, slope));
+    const y = yFor(catToHuman(catAtEv));
     const lift = [34, 60, 86][i % 3];
     // Baloo 2 has no emoji glyphs — force the system emoji font or we get tofu.
     const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
@@ -384,10 +415,25 @@ function renderLogTimeline(data) {
   }
 }
 
-$("#finishBtn").onclick = finish;
+/* A short, deliberate pause before the reveal. It carries a real cat fact,
+   picked to match the breed where we have one, so the wait earns its keep. */
+function startReveal() {
+  const pool = BREED_FACTS[state.breed]
+    ? [BREED_FACTS[state.breed], ...CAT_FACTS]
+    : CAT_FACTS;
+  $("#loadFact").textContent = pool[Math.floor(Math.random() * pool.length)];
+
+  $("#onboard").classList.add("hidden");
+  $("#loading").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  setTimeout(finish, 1600);
+}
+
+$("#finishBtn").onclick = startReveal;
 
 // Skip = accept the defaults rather than answering. Same destination.
-$("#skipBtn").onclick = finish;
+$("#skipBtn").onclick = startReveal;
 
 /* ---------- Live subscription feed ----------
    The feed URL carries everything needed to rebuild the calendar, so the
@@ -421,7 +467,7 @@ function refreshSubscribeUI() {
      instantaneous rate here would over-claim badly for kittens: they gain
      20 human years/yr for a couple of months, but only 15 across the whole
      first year, because the curve flattens partway through. */
-  const gained = humanYearsGainedOver(current.catAge, current.slope, 1);
+  const gained = humanYearsGainedOver(current.catAge, 1);
   const birthdays = Math.round(gained);
   const days = 365.25 / gained;
 
@@ -643,6 +689,7 @@ $$(".shareBtn").forEach((btn) => btn.onclick = async () => {
 /* ---------- Restart ---------- */
 $("#restart").onclick = () => {
   $("#output").classList.add("hidden");
+  $("#loading").classList.add("hidden");
   $("#onboard").classList.remove("hidden");
   showStep(1);
 };

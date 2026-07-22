@@ -41,7 +41,7 @@ module.exports = (req, res) => {
   const { cat } = computeCat({
     name,
     birth,
-    breed: String(q.b || "shorthair"),
+    breed: String(q.b || "moggie"),
     indoorOnly: flag(q.i, true),
     neutered: flag(q.s, true),
     healthyWeight: flag(q.w, true),

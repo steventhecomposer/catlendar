@@ -5,15 +5,19 @@
 
 const DAY_MS = 86400000;
 const YEAR_DAYS = 365.25;
+// Human-equivalent years gained per calendar year once a cat is 2+.
+const ADULT_RATE = 4;
 
 /* ------------------------------------------------------------
-   1) NON-LINEAR AGING
-   Piecewise model based on the brief:
-     0.0–0.5 cat yr  -> 0..12  human yr  (fast kittenhood)
-     0.5–1.0 cat yr  -> 12..15 human yr
-     1.0–2.0 cat yr  -> 15..24 human yr
-     2.0+    cat yr  -> +4 human yr per cat yr (health/breed modified)
-   `slope` defaults to 4 and is nudged by modifiers.
+   1) AGE CONVERSION — deliberately breed- and lifestyle-agnostic.
+
+   Maturity and longevity are two different things. Every published
+   cat-age chart measures DEVELOPMENT: a one-year-old cat is physically
+   adult whatever its breed, so the conversion is universal. How long a
+   cat is likely to LIVE varies enormously by breed (Sphynx 6.8 years vs
+   Birman 14.4) — but that belongs in life stages and care timing, not
+   in this number. Keeping them separate means our headline age always
+   reproduces the chart an owner can check against Purina or their vet.
    ------------------------------------------------------------ */
 /* Published anchor points for cat age -> human-equivalent age. These are
    the standard veterinary values (AAHA/AAFP feline life stages, as
@@ -31,61 +35,176 @@ const AGE_ANCHORS = [
   [2, 24],
 ];
 
-function catToHuman(catYears, slope = 4) {
+function catToHuman(catYears) {
   if (catYears <= 0) return 0;
   for (let i = 1; i < AGE_ANCHORS.length; i++) {
     const [c0, h0] = AGE_ANCHORS[i - 1];
     const [c1, h1] = AGE_ANCHORS[i];
     if (catYears <= c1) return h0 + ((catYears - c0) * (h1 - h0)) / (c1 - c0);
   }
-  return 24 + (catYears - 2) * slope;
+  return 24 + (catYears - 2) * ADULT_RATE;
 }
 
 /* Inverse: given a target HUMAN age, what CAT age reaches it?
    Used to place milestone events on real calendar dates. */
-function humanToCat(humanYears, slope = 4) {
+function humanToCat(humanYears) {
   if (humanYears <= 0) return 0;
   for (let i = 1; i < AGE_ANCHORS.length; i++) {
     const [c0, h0] = AGE_ANCHORS[i - 1];
     const [c1, h1] = AGE_ANCHORS[i];
     if (humanYears <= h1) return c0 + ((humanYears - h0) * (c1 - c0)) / (h1 - h0);
   }
-  return 2 + (humanYears - 24) / slope;
+  return 2 + (humanYears - 24) / ADULT_RATE;
 }
 
-/* Modifiers gently reshape the 3+ slope and life expectancy.
-   Lower slope = ages slower = longer projected life. */
-/* Weightings are scaled from the 2024 VetCompass UK life-table study
-   (Teng et al., J Feline Med Surg) — ~8,000 cats. Effect sizes there are in
-   years of life expectancy; we express them here as a gentler/steeper aging
-   slope, keeping their relative magnitudes. Neutering is the largest single
-   factor, so it moves the needle most. */
-function slopeFromModifiers({
+/* ------------------------------------------------------------
+   2) BREEDS
+   `lifeExp` is measured life expectancy from birth, from the 2024
+   VetCompass UK life-table study (Teng et al., J Feline Med Surg,
+   ~8,000 cats). These drive life-stage and senior-care timing only —
+   never the age conversion above.
+   ------------------------------------------------------------ */
+const BREEDS = {
+  moggie:   { label: "Moggie / Crossbreed", emoji: "🐱",   lifeExp: 11.9 },
+  persian:  { label: "Fluffy Persian",      emoji: "😺",   lifeExp: 10.0 },
+  siamese:  { label: "Sleek Siamese",       emoji: "🐈",   lifeExp: 11.7 },
+  burmese:  { label: "Burmese / Birman",    emoji: "🐈‍⬛", lifeExp: 14.4 },
+  ragdoll:  { label: "Ragdoll",             emoji: "😻",   lifeExp: 10.4 },
+  sphynx:   { label: "Sphynx",              emoji: "🐾",   lifeExp: 6.8 },
+};
+
+/* Lifestyle effects, in YEARS of life expectancy, straight from the same
+   study — no longer laundered through an aging slope. */
+function lifeExpectancy({
+  breed = "moggie",
   indoorOnly = true,
   neutered = true,
   healthyWeight = true,
   longLivedParent = false,
-  breedFactor = 1,
 } = {}) {
-  let slope = 4;
-  if (neutered) slope -= 0.35;        // ~+1.07 yr life expectancy
-  if (indoorOnly) slope -= 0.25;      // fewer trauma/infection deaths
-  if (healthyWeight) slope -= 0.15;   // lifespan falls either side of ideal
-  if (longLivedParent) slope -= 0.2;  // heritable longevity
-  slope *= breedFactor;               // crossbreds outlive purebreds
-  return Math.max(3.0, Math.min(4.6, slope));
+  const base = (BREEDS[breed] || BREEDS.moggie).lifeExp;
+  let years = base;
+  if (neutered) years += 1.07;        // entire cats: 4.29x odds of death before 3
+  else years -= 1.07;
+  if (indoorOnly) years += 0.9;       // fewer trauma and infection deaths
+  else years -= 0.9;
+  if (healthyWeight) years += 0.5;    // lifespan falls either side of ideal
+  if (longLivedParent) years += 0.6;  // heritable longevity
+  return Math.max(5, years);
 }
 
 /* ------------------------------------------------------------
-   2) BREED ARCHETYPES
-   breedFactor <1 ages slower (longer life), >1 slightly faster.
-   emoji is used in the visual matcher grid + cat card.
+   2b) LIFE STAGES (International Cat Care / AAFP naming)
    ------------------------------------------------------------ */
-const BREEDS = {
-  shorthair: { label: "Domestic Shorthair", emoji: "🐱", breedFactor: 0.98, lifeExp: 16 },
-  persian:   { label: "Fluffy Persian",     emoji: "😺", breedFactor: 1.04, lifeExp: 14 },
-  siamese:   { label: "Sleek Siamese",      emoji: "🐈", breedFactor: 0.95, lifeExp: 18 },
-  tabby:     { label: "Chonky Tabby",       emoji: "🐈‍⬛", breedFactor: 1.02, lifeExp: 15 },
+const LIFE_STAGES = [
+  { key: "kitten",  label: "Kitten",       emoji: "🍼", from: 0,  to: 0.5, blurb: "Growing at a ridiculous rate." },
+  { key: "junior",  label: "Junior",       emoji: "🌱", from: 0.5, to: 2,  blurb: "Full of beans and still filling out." },
+  { key: "prime",   label: "Prime",        emoji: "💅", from: 2,  to: 7,   blurb: "Peak cat. Absolutely thriving." },
+  { key: "mature",  label: "Mature Adult", emoji: "🛋", from: 7,  to: 11,  blurb: "The comfortable years. Naps are serious now." },
+  { key: "senior",  label: "Senior",       emoji: "👑", from: 11, to: 15,  blurb: "Distinguished, opinionated, and owed treats." },
+  { key: "super",   label: "Super Senior", emoji: "🏆", from: 15, to: 99,  blurb: "A living legend. Genuinely remarkable." },
+];
+
+function lifeStageFor(catYears) {
+  return LIFE_STAGES.find((s) => catYears < s.to) || LIFE_STAGES[LIFE_STAGES.length - 1];
+}
+
+function nextLifeStage(catYears) {
+  const i = LIFE_STAGES.findIndex((s) => catYears < s.to);
+  return i >= 0 && i < LIFE_STAGES.length - 1 ? LIFE_STAGES[i + 1] : null;
+}
+
+/* ------------------------------------------------------------
+   2c) FAMOUS CATS
+   Real cats only — every one of these is documented. `breed` and
+   `stage` are matching hints; `age` is the age they actually reached
+   where it's recorded.
+   ------------------------------------------------------------ */
+const OLDEST_CAT_YEARS = 38; // Creme Puff, the Guinness record
+
+const FAMOUS_CATS = [
+  { name: "Creme Puff", emoji: "🏆", age: 38, stage: "super",
+    fact: "lived to 38 — the oldest cat ever recorded, in Austin, Texas." },
+  { name: "Scooter", emoji: "🐈", breed: "siamese", age: 30, stage: "super",
+    fact: "was a Siamese who reached 30, and was named world's oldest living cat in 2016." },
+  { name: "Towser", emoji: "🥃", age: 24, stage: "senior",
+    fact: "worked a Scottish distillery for 24 years and is credited with catching almost 29,000 mice." },
+  { name: "Choupette", emoji: "💎", breed: "burmese", stage: "prime",
+    fact: "belonged to Karl Lagerfeld, has her own maids, and is one of the most photographed cats alive." },
+  { name: "Ted Nude-Gent", emoji: "🎬", breed: "sphynx", stage: "prime",
+    fact: "was the Sphynx who played Mr. Bigglesworth in the Austin Powers films." },
+  { name: "Larry", emoji: "🏛", breed: "moggie", stage: "mature",
+    fact: "has been Chief Mouser to the UK Cabinet Office at 10 Downing Street since 2011." },
+  { name: "Tama", emoji: "🚉", stage: "mature",
+    fact: "was made station master of a Japanese railway station, and is credited with saving the line." },
+  { name: "Félicette", emoji: "🚀", stage: "junior",
+    fact: "is the only cat ever to have gone to space, launched by France in 1963." },
+  { name: "Unsinkable Sam", emoji: "⚓", stage: "prime",
+    fact: "survived three separate ship sinkings during the Second World War." },
+  { name: "Stubbs", emoji: "🎩", age: 20, stage: "senior",
+    fact: "served as honorary mayor of Talkeetna, Alaska for two decades." },
+  { name: "Trim", emoji: "🧭", stage: "prime",
+    fact: "sailed with Matthew Flinders and was the first cat to circumnavigate Australia." },
+  { name: "Mrs Chippy", emoji: "🧊", breed: "moggie", stage: "junior",
+    fact: "joined Shackleton's Endurance expedition to Antarctica in 1914." },
+];
+
+/* Pick a stable match: prefer a shared breed, then a shared life stage,
+   then anything. Deterministic per cat so it never flickers on reload. */
+function matchFamousCat(breed, catYears, seed = "") {
+  const stage = lifeStageFor(catYears).key;
+
+  /* A famous cat of a DIFFERENT breed is disqualified outright — telling a
+     Siamese owner their twin is a Sphynx is just wrong. "Moggie" is a
+     catch-all rather than a real breed, so a moggie match is only a weak
+     signal and life stage is usually the more interesting hook. */
+  const scoreOf = (f) => {
+    let s = 0;
+    if (f.breed) {
+      if (f.breed !== breed) return null;
+      s += breed === "moggie" ? 1 : 3;
+    }
+    if (f.stage === stage) s += 2;
+    return s;
+  };
+
+  const scored = FAMOUS_CATS.map((f) => [f, scoreOf(f)]).filter(([, s]) => s !== null);
+  const best = Math.max(...scored.map(([, s]) => s));
+  const pool = scored.filter(([, s]) => s === best).map(([f]) => f);
+
+  // Deterministic within a pool, so it never flickers between reloads.
+  let h = 0;
+  for (const ch of String(seed) + stage) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
+}
+
+/* ------------------------------------------------------------
+   2d) FUN FACTS — shown while the calendar is being built.
+   ------------------------------------------------------------ */
+const CAT_FACTS = [
+  "A group of cats is called a clowder. 🐾",
+  "Cats sleep around 15 hours a day — roughly two thirds of their life.",
+  "A cat's nose print is unique, like a human fingerprint. 👃",
+  "Cats can rotate their ears 180 degrees using 32 separate muscles.",
+  "Domestic cats can sprint at roughly 30 mph — faster than Usain Bolt. 🏃",
+  "Cats only meow at humans. Adults barely meow at each other at all. 🗣",
+  "A cat's purr sits in a frequency range associated with healing. 💛",
+  "Cats have a third eyelid, called the haw.",
+  "Whiskers are roughly as wide as the cat — a built-in gap measurer. 📏",
+  "Cats walk like camels and giraffes: both right legs, then both left. 🐫",
+  "A cat's heart beats nearly twice as fast as a human's. ❤️",
+  "Cats can't taste sweetness — they lack the receptor entirely. 🍬",
+  "The oldest known pet cat was found in a 9,500-year-old grave in Cyprus.",
+  "Cats have 244 bones — about 24 more than we do. 🦴",
+];
+
+const BREED_FACTS = {
+  moggie: "Crossbred cats outlive purebreds by well over a year on average. 🧬",
+  persian: "Persians are one of the oldest recognised breeds, known in Europe since the 1600s.",
+  siamese: "Siamese kittens are born pure white — their points darken in the cooler parts of the body. 🌡",
+  burmese: "Burmese and Birmans top the life-expectancy tables at around 14.4 years. 🏅",
+  ragdoll: "Ragdolls are named for going completely floppy when you pick them up. 🎀",
+  sphynx: "Sphynx cats aren't truly hairless — they're covered in a fine, suede-like down. ✨",
 };
 
 /* ------------------------------------------------------------
@@ -113,26 +232,26 @@ function ordinal(n) {
    gradient of whichever anchor segment they're currently in. This is an
    INSTANTANEOUS rate: the kitten bands are short, so never extrapolate it
    across a whole year. Use humanYearsGainedOver() for "per year" claims. */
-function agingRateAt(catYears, slope) {
+function agingRateAt(catYears) {
   for (let i = 1; i < AGE_ANCHORS.length; i++) {
     const [c0, h0] = AGE_ANCHORS[i - 1];
     const [c1, h1] = AGE_ANCHORS[i];
     if (catYears <= c1) return (h1 - h0) / (c1 - c0);
   }
-  return slope;
+  return ADULT_RATE;
 }
 
 /* Human-equivalent years actually gained over the next `years` of real
    time. Integrates across band changes, so it stays honest for kittens. */
-function humanYearsGainedOver(catYears, slope, years = 1) {
-  return catToHuman(catYears + years, slope) - catToHuman(catYears, slope);
+function humanYearsGainedOver(catYears, years = 1) {
+  return catToHuman(catYears + years) - catToHuman(catYears);
 }
 
-function paceNote(name, date, birth, slope) {
+function paceNote(name, date, birth) {
   const catAge = catAgeYearsAt(birth, date);
   // Spacing to the NEXT tick uses the instantaneous rate, which is correct
   // for a single step even inside a short kitten band.
-  const rate = agingRateAt(catAge, slope);
+  const rate = agingRateAt(catAge);
   const days = YEAR_DAYS / rate;
   let every;
   if (days < 21) every = `about every ${Math.round(days)} days`;
@@ -176,7 +295,7 @@ const CAT_DEV_MILESTONES = [
 /* Build the full event list for a cat. Emits events from now
    into the future up to `horizonYears` of real time. */
 function buildEvents(cat) {
-  const { name, birth, slope, breed, horizonYears = 25 } = cat;
+  const { name, birth, breed, horizonYears = 25 } = cat;
   const events = [];
   const now = new Date();
   const horizon = new Date(now.getTime() + horizonYears * YEAR_DAYS * DAY_MS);
@@ -184,7 +303,7 @@ function buildEvents(cat) {
 
   // Human-age milestones -> convert target human age to a real date.
   for (const m of HUMAN_MILESTONES) {
-    const catAge = humanToCat(m.h, slope);
+    const catAge = humanToCat(m.h);
     const date = addCatYears(birth, catAge);
     // Forward-looking only — nobody wants years of past events dropped
     // into their calendar when they subscribe.
@@ -201,7 +320,7 @@ function buildEvents(cat) {
   for (const d of CAT_DEV_MILESTONES) {
     const date = addCatYears(birth, d.c);
     if (date < now || date > horizon) continue;
-    const human = fmtHuman(catToHuman(d.c, slope));
+    const human = fmtHuman(catToHuman(d.c));
     events.push({
       date,
       icon: d.icon,
@@ -214,7 +333,7 @@ function buildEvents(cat) {
   for (let y = 1; y <= horizonYears; y++) {
     const date = addCatYears(birth, y);
     if (date < now || date > horizon) continue;
-    const human = fmtHuman(catToHuman(y, slope));
+    const human = fmtHuman(catToHuman(y));
     events.push({
       date,
       icon: "🎉",
@@ -229,12 +348,12 @@ function buildEvents(cat) {
      which is the whole point of subscribing. Milestone ages are skipped
      here because they already have their own, better-titled event. */
   const milestoneAges = new Set(HUMAN_MILESTONES.map((m) => m.h));
-  const humanNow = catToHuman(catAgeYearsAt(birth, now), slope);
-  const humanAtHorizon = catToHuman(catAgeYearsAt(birth, horizon), slope);
+  const humanNow = catToHuman(catAgeYearsAt(birth, now));
+  const humanAtHorizon = catToHuman(catAgeYearsAt(birth, horizon));
 
   for (let h = Math.max(1, Math.ceil(humanNow)); h <= Math.floor(humanAtHorizon); h++) {
     if (milestoneAges.has(h)) continue;
-    const date = addCatYears(birth, humanToCat(h, slope));
+    const date = addCatYears(birth, humanToCat(h));
     if (date < now || date > horizon) continue;
     events.push({
       date,
@@ -242,7 +361,7 @@ function buildEvents(cat) {
       summary: `Catlendar: ${name} is now ${h} in human years 🎂`,
       description:
         `${name} reaches ${h} human-equivalent years today.\n\n` +
-        `${paceNote(name, date, birth, slope)}`,
+        `${paceNote(name, date, birth)}`,
     });
   }
 
@@ -340,21 +459,31 @@ function generateICS(cat) {
   return lines.map(fold).join("\r\n");
 }
 
-/* Convenience: everything the UI needs in one call. */
+/* Convenience: everything the UI needs in one call.
+   Note humanAge comes straight from the published chart — breed and
+   lifestyle deliberately do not touch it. They shape lifeExp instead. */
 function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, longLivedParent }) {
-  const be = BREEDS[breed] || BREEDS.shorthair;
-  const slope = slopeFromModifiers({
-    indoorOnly, neutered, healthyWeight, longLivedParent, breedFactor: be.breedFactor,
-  });
+  const be = BREEDS[breed] || BREEDS.moggie;
   const catAge = catAgeYearsAt(birth);
-  const humanAge = catToHuman(catAge, slope);
-  const cat = { name, birth, breed, slope };
-  return { cat, breedInfo: be, slope, catAge, humanAge, events: buildEvents(cat) };
+  const humanAge = catToHuman(catAge);
+  const cat = { name, birth, breed };
+  return {
+    cat,
+    breedInfo: be,
+    catAge,
+    humanAge,
+    lifeExp: lifeExpectancy({ breed, indoorOnly, neutered, healthyWeight, longLivedParent }),
+    stage: lifeStageFor(catAge),
+    nextStage: nextLifeStage(catAge),
+    famous: matchFamousCat(breed, catAge, name),
+    events: buildEvents(cat),
+  };
 }
 
 // Export for browser + tests.
 if (typeof module !== "undefined") {
-  module.exports = { catToHuman, humanToCat, slopeFromModifiers, BREEDS,
-    buildEvents, generateICS, computeCat, catAgeYearsAt, agingRateAt, ordinal,
-    humanYearsGainedOver, AGE_ANCHORS };
+  module.exports = { catToHuman, humanToCat, BREEDS, LIFE_STAGES, FAMOUS_CATS,
+    CAT_FACTS, BREED_FACTS, OLDEST_CAT_YEARS, lifeExpectancy, lifeStageFor,
+    nextLifeStage, matchFamousCat, buildEvents, generateICS, computeCat,
+    catAgeYearsAt, agingRateAt, ordinal, humanYearsGainedOver, AGE_ANCHORS };
 }

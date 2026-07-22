@@ -198,6 +198,16 @@
       </section>
     </div>
 
+    <!-- LOADING — a beat of anticipation, filled with a real cat fact -->
+    <div id="loading" class="hidden bg-white rounded-3xl shadow-xl p-8 text-center">
+      <div class="text-6xl animate-bounce">🐱</div>
+      <h2 class="text-xl font-bold mt-3">Building the Catlendar…</h2>
+      <div class="mt-5 bg-cream rounded-2xl px-5 py-4">
+        <div class="text-xs font-bold uppercase tracking-widest text-coral mb-1">Did you know?</div>
+        <p id="loadFact" class="text-plum/80"></p>
+      </div>
+    </div>
+
     <!-- OUTPUT -->
     <div id="output" class="hidden">
       <!-- Cat Card (also rendered to canvas for sharing) -->
@@ -241,6 +251,39 @@
       </div>
 
       <button id="shareBtn" class="w-full bg-white border-2 border-coral text-coral font-bold px-4 py-3 rounded-full hover:bg-coral/5 mt-3">📸 Share Cat Card</button>
+
+      <!-- Life stage + famous cat match -->
+      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+        <div class="flex items-center gap-3">
+          <div id="stageEmoji" class="text-4xl"></div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-coral">Life stage</div>
+            <h3 id="stageLabel" class="text-xl font-bold leading-tight"></h3>
+          </div>
+        </div>
+        <p id="stageBlurb" class="text-plum/70 text-sm mt-2"></p>
+        <p id="stageNext" class="text-plum/50 text-sm mt-1"></p>
+
+        <!-- Longevity as an aspiration, never a countdown -->
+        <div class="mt-4">
+          <div class="flex justify-between text-xs font-bold text-plum/60 mb-1">
+            <span>Toward the world record 🏆</span>
+            <span id="recordPct"></span>
+          </div>
+          <div class="h-3 bg-cream rounded-full overflow-hidden">
+            <div id="recordBar" class="h-full bg-coral rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <p id="recordNote" class="text-xs text-plum/50 mt-1"></p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+        <div class="text-xs font-bold uppercase tracking-widest text-coral">Historical twin</div>
+        <div class="flex items-start gap-3 mt-2">
+          <div id="famousEmoji" class="text-4xl"></div>
+          <p id="famousText" class="text-plum/80 leading-snug"></p>
+        </div>
+      </div>
 
       <!-- NEXT UP highlight -->
       <div id="nextUp" class="bg-white rounded-3xl shadow-xl p-6 mt-4 border-l-8 border-coral">
@@ -297,7 +340,7 @@
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="catlendar.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="catlendar.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
