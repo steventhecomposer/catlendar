@@ -91,7 +91,17 @@
     body: fact,
   }));
 
-  // 4) Lifespan comparison — the most surprising data we hold.
+  // 4) Cat star signs — one card per sign, a whole "which is your cat" pillar.
+  Object.entries(ZODIAC).forEach(([key, z]) => POSTS.push({
+    id: `zodiac-${key}`,
+    kind: "zodiac",
+    eyebrow: `${z.name} ${z.symbol} · ${z.dates}`,
+    emoji: z.emoji,
+    headline: `The ${z.name} cat`,
+    body: z.blurb,
+  }));
+
+  // 5) Lifespan comparison — the most surprising data we hold.
   POSTS.push({
     id: "data-lifespan",
     kind: "chart",
@@ -277,6 +287,10 @@
     }
     if (p.kind === "chart") {
       return `Life expectancy varies more than twofold between cat breeds (VetCompass, 2024, ~8,000 cats).\n\nSee where your cat sits — free at catlendar.com\n\n${TAGS}`;
+    }
+    if (p.kind === "zodiac") {
+      const sign = p.headline.replace(/^The /, "").replace(/ cat$/, "");
+      return `${p.headline}: ${p.body}\n\nIs your cat a ${sign}? 😼 Tag one. Find their sign free at catlendar.com ♟\n\n#catzodiac #${sign.toLowerCase()} ${TAGS}`;
     }
     return `${p.body}\n\nMore cat maths than you bargained for at catlendar.com 🐱\n\n${TAGS}`;
   }

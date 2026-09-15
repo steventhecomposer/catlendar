@@ -216,6 +216,11 @@ function renderStageAndFamous() {
   $("#famousEmoji").textContent = famous.emoji;
   $("#famousText").innerHTML =
     `<strong>${famous.name}</strong> ${famous.fact}`;
+
+  const z = current.zodiac;
+  $("#zodiacEmoji").textContent = z.emoji;
+  $("#zodiacName").textContent = `${state.name} is a ${z.name} cat ${z.symbol}`;
+  $("#zodiacBlurb").textContent = z.blurb;
 }
 
 /* ---------- Compute + render output ---------- */
@@ -551,6 +556,13 @@ function drawCard() {
 
   ctx.font = "600 44px 'Baloo 2', sans-serif";
   ctx.fillText(b.label, W / 2, nameY + 60);
+
+  // Star sign — a second, shareable identity line under the breed.
+  const z = current.zodiac;
+  ctx.font = "600 40px 'Baloo 2', sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.fillText(`${z.symbol} ${z.name} cat`, W / 2, nameY + 118);
+  ctx.fillStyle = "#fff";
 
   ctx.font = "800 300px 'Baloo 2', sans-serif";
   ctx.fillText(String(humanR), W / 2, 720);

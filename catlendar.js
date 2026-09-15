@@ -179,6 +179,58 @@ function matchFamousCat(breed, catYears, seed = "") {
 }
 
 /* ------------------------------------------------------------
+   2c-ii) CAT ZODIAC
+   The Western sun sign, keyed off the birthday we already collect —
+   with a feline personality for each. `symbol` is the astrological glyph
+   for use in text ("Scorpio ♏"); `emoji` is a pictorial icon that reads
+   better on a card than the tiny glyph does.
+   ------------------------------------------------------------ */
+const ZODIAC = {
+  aries:       { name: "Aries",       symbol: "♈", emoji: "🐏", dates: "Mar 21 – Apr 19",
+    blurb: "First to the food bowl, first through the door, first to knock the glass off the table. All courage, zero impulse control." },
+  taurus:      { name: "Taurus",      symbol: "♉", emoji: "🐂", dates: "Apr 20 – May 20",
+    blurb: "Has one favourite blanket and will fight you for it. Runs entirely on snacks and warmth. Frankly, aspirational." },
+  gemini:      { name: "Gemini",      symbol: "♊", emoji: "🎭", dates: "May 21 – Jun 20",
+    blurb: "Two moods — 'pet me forever' and 'how dare you touch me' — switched with no warning. You will never be bored." },
+  cancer:      { name: "Cancer",      symbol: "♋", emoji: "🌙", dates: "Jun 21 – Jul 22",
+    blurb: "A soft, sensitive homebody who knows the moment you're sad and sits on your keyboard about it." },
+  leo:         { name: "Leo",         symbol: "♌", emoji: "👑", dates: "Jul 23 – Aug 22",
+    blurb: "Believes the sunniest spot, the highest shelf and your full attention are theirs by birthright. Usually correct." },
+  virgo:       { name: "Virgo",       symbol: "♍", emoji: "🧼", dates: "Aug 23 – Sep 22",
+    blurb: "Grooms for six hours a day and judges you for not doing the same. A perfectionist in a fur coat." },
+  libra:       { name: "Libra",       symbol: "♎", emoji: "⚖️", dates: "Sep 23 – Oct 22",
+    blurb: "Wants everyone to get along and the food bowl kept exactly half-full. Charming, indecisive, deeply photogenic." },
+  scorpio:     { name: "Scorpio",     symbol: "♏", emoji: "🦂", dates: "Oct 23 – Nov 21",
+    blurb: "Intense, secretive, and still holding a grudge about that one vet visit. Loves you fiercely, bites you for it." },
+  sagittarius: { name: "Sagittarius", symbol: "♐", emoji: "🏹", dates: "Nov 22 – Dec 21",
+    blurb: "Escape artist and windowsill philosopher. Would bolt out the door for an adventure, then miss you terribly." },
+  capricorn:   { name: "Capricorn",   symbol: "♑", emoji: "🐐", dates: "Dec 22 – Jan 19",
+    blurb: "Dignified, disciplined, asleep by 9pm. Has a routine, and heaven help you if dinner runs late." },
+  aquarius:    { name: "Aquarius",    symbol: "♒", emoji: "🏺", dates: "Jan 20 – Feb 18",
+    blurb: "The weird one, proudly. Drinks only from the tap, sits in boxes two sizes too small, befriends the dog out of spite." },
+  pisces:      { name: "Pisces",      symbol: "♓", emoji: "🐟", dates: "Feb 19 – Mar 20",
+    blurb: "A dreamy little soul who stares at nothing, naps in the sink, and feels absolutely everything. An artist." },
+};
+
+/* Sun sign from a birth date. Cutoffs are the inclusive LAST day of each
+   sign (a common Western tropical set); the wrap from late Dec back into
+   Jan both resolve to Capricorn. */
+const ZODIAC_CUTOFFS = [
+  [119, "capricorn"], [218, "aquarius"], [320, "pisces"], [419, "aries"],
+  [520, "taurus"], [620, "gemini"], [722, "cancer"], [822, "leo"],
+  [922, "virgo"], [1022, "libra"], [1121, "scorpio"], [1221, "sagittarius"],
+  [1231, "capricorn"],
+];
+
+function zodiacFor(birth) {
+  const v = (birth.getMonth() + 1) * 100 + birth.getDate();
+  for (const [cut, key] of ZODIAC_CUTOFFS) {
+    if (v <= cut) return { key, ...ZODIAC[key] };
+  }
+  return { key: "capricorn", ...ZODIAC.capricorn };
+}
+
+/* ------------------------------------------------------------
    2d) FUN FACTS — shown while the calendar is being built.
    ------------------------------------------------------------ */
 const CAT_FACTS = [
@@ -476,6 +528,7 @@ function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, l
     stage: lifeStageFor(catAge),
     nextStage: nextLifeStage(catAge),
     famous: matchFamousCat(breed, catAge, name),
+    zodiac: zodiacFor(birth),
     events: buildEvents(cat),
   };
 }
@@ -483,7 +536,7 @@ function computeCat({ name, birth, breed, indoorOnly, neutered, healthyWeight, l
 // Export for browser + tests.
 if (typeof module !== "undefined") {
   module.exports = { catToHuman, humanToCat, BREEDS, LIFE_STAGES, FAMOUS_CATS,
-    CAT_FACTS, BREED_FACTS, OLDEST_CAT_YEARS, lifeExpectancy, lifeStageFor,
-    nextLifeStage, matchFamousCat, buildEvents, generateICS, computeCat,
+    CAT_FACTS, BREED_FACTS, OLDEST_CAT_YEARS, ZODIAC, lifeExpectancy, lifeStageFor,
+    nextLifeStage, matchFamousCat, zodiacFor, buildEvents, generateICS, computeCat,
     catAgeYearsAt, agingRateAt, ordinal, humanYearsGainedOver, AGE_ANCHORS };
 }
