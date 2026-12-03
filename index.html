@@ -6,7 +6,7 @@
   <title>Catlendar 🐱 — Your cat's life in human years</title>
   <meta name="description" content="How old is your cat in human years? Get a free personalised calendar of your cat's milestones — from the Terrible Twos to the Mid-Life Meowsis." />
   <link rel="canonical" href="https://catlendar.com/" />
-  <meta name="theme-color" content="#E5989B" />
+  <meta name="theme-color" content="#060606" />
 
   <!-- Link previews (WhatsApp / Facebook / iMessage) -->
   <meta property="og:type" content="website" />
@@ -32,68 +32,84 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    // bySteven.org palette: near-black, off-white, and the three stem colours.
     tailwind.config = {
       theme: { extend: {
-        fontFamily: { display: ['"Baloo 2"', 'system-ui', 'sans-serif'] },
-        colors: { cream: '#FFF8F0', peach: '#FFB4A2', coral: '#E5989B', plum: '#6D6875' }
+        colors: { night: '#060606', card: '#0d0d0d', panel: '#171717', ink: '#f2f2f0',
+                  accent: '#a78bfa', mint: '#57d9a3', sky: '#5aa9ff' },
+        borderRadius: { xl: '3px', '2xl': '4px', '3xl': '6px' },
+        fontWeight: { semibold: '500', bold: '500', extrabold: '300' }
       } }
     };
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Baloo 2', system-ui, sans-serif; }
+    :root { color-scheme: dark; }
+    body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
     .step { display: none; }
     .step.active { display: block; animation: pop .35s ease; }
     @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
-    .breed-card.selected { outline: 3px solid #E5989B; background: #FFE5D9; transform: translateY(-3px); }
+    .shadow-xl { border: 1px solid #ffffff17; box-shadow: none; }
+    .breed-card.selected { outline: 1px solid #a78bfa; background: #a78bfa26; transform: translateY(-3px); }
     /* Tailwind's CDN build only compiles classes present at load, so
        runtime-toggled selection states live here instead. */
-    .est-opt.selected { border-color: #E5989B; background: #FFE5D9; font-weight: 700; }
+    .est-opt.selected { border-color: #a78bfa; background: #a78bfa26; }
     /* Loading bar fills via a keyframe animation rather than a JS-driven
        transition — requestAnimationFrame can be throttled, which would leave
        the bar frozen while the reveal timer still fired. */
     @keyframes loadFill { from { width: 0%; } to { width: 100%; } }
     #loadBar.filling { animation-name: loadFill; animation-timing-function: linear; animation-fill-mode: forwards; }
-    input[type=range] { accent-color: #E5989B; }
-    .paw-bg { background-image: radial-gradient(circle at 20% 30%, #FFE5D9 0 2px, transparent 3px),
-              radial-gradient(circle at 70% 60%, #FFE5D9 0 2px, transparent 3px); background-size: 90px 90px; }
+    input[type=range] { accent-color: #a78bfa; }
+    .paw-bg { background-image: radial-gradient(circle at 20% 30%, #f2f2f014 0 1px, transparent 2px),
+              radial-gradient(circle at 70% 60%, #f2f2f00d 0 1px, transparent 2px); background-size: 90px 90px; }
+    .wordmark { font-weight: 300; letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; }
+    .led { height: 1px; width: min(320px, 80%); margin: 14px auto;
+           background: linear-gradient(90deg, transparent, #57d9a3, #a78bfa, #5aa9ff, transparent); }
+    .stems { background: linear-gradient(90deg, #57d9a3, #a78bfa, #5aa9ff); }
+    #catCard { border: 1px solid #ffffff17; border-top: 0; background: #0d0d0d; position: relative; overflow: hidden; }
+    #catCard::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px;
+                       background: linear-gradient(90deg, #57d9a3, #a78bfa, #5aa9ff); }
+    #cardHuman { background: linear-gradient(90deg, #57d9a3, #a78bfa, #5aa9ff);
+                 -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; padding: 0 .1em; }
   </style>
 </head>
-<body class="paw-bg min-h-screen bg-cream text-plum">
+<body class="paw-bg min-h-screen bg-night text-ink">
   <div class="max-w-xl mx-auto px-4 py-8">
 
     <header class="text-center mb-6">
-      <h1 class="text-4xl sm:text-5xl font-extrabold text-coral">🐱 Catlendar</h1>
-      <p class="text-plum/70 mt-1">Your cat's whole life, in human years — plus the milestones worth celebrating.</p>
+      <div class="text-4xl mb-2" aria-hidden="true">🐱</div>
+      <h1 class="wordmark text-2xl sm:text-4xl">Catlendar</h1>
+      <div class="led"></div>
+      <p class="text-ink/70 text-sm">Your cat's whole life, in human years — plus the milestones worth celebrating.</p>
+      <a href="https://bysteven.org" class="inline-block mt-3 text-[10px] tracking-[.3em] text-ink/50 hover:text-ink">bySteven.org</a>
     </header>
 
     <!-- ONBOARDING CARD -->
-    <div id="onboard" class="bg-white rounded-3xl shadow-xl p-6 sm:p-8">
+    <div id="onboard" class="bg-card rounded-3xl shadow-xl p-6 sm:p-8">
 
       <!-- Step 1: Name -->
       <section class="step active" data-step="1">
         <h2 class="text-2xl font-bold mb-1">What's your cat's name?</h2>
-        <p class="text-plum/60 mb-4">The star of the show. ⭐</p>
+        <p class="text-ink/60 mb-4">The star of the show. ⭐</p>
         <input id="catName" type="text" placeholder="e.g. Mittens" maxlength="24"
-          class="w-full text-lg px-4 py-3 rounded-xl border-2 border-peach/40 focus:border-coral outline-none" />
+          class="w-full text-lg px-4 py-3 rounded-xl bg-panel border border-ink/20 focus:border-accent outline-none" />
         <div class="flex justify-end mt-6">
-          <button class="next bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
+          <button class="next bg-ink text-night font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
         </div>
       </section>
 
       <!-- Step 2: Birthday -->
       <section class="step" data-step="2">
         <h2 class="text-2xl font-bold mb-1">When's the big day?</h2>
-        <p class="text-plum/60 mb-4">Birthday or adoption day — an estimate is totally fine. 🎂</p>
+        <p class="text-ink/60 mb-4">Birthday or adoption day — an estimate is totally fine. 🎂</p>
         <input id="catDob" type="date"
-          class="w-full text-lg px-4 py-3 rounded-xl border-2 border-peach/40 focus:border-coral outline-none" />
-        <button id="estToggle" class="mt-3 text-coral font-bold text-sm underline decoration-2 underline-offset-2">
+          class="w-full text-lg px-4 py-3 rounded-xl bg-panel border border-ink/20 focus:border-accent outline-none" />
+        <button id="estToggle" class="mt-3 text-accent font-bold text-sm underline decoration-2 underline-offset-2">
           Don't know their birthday? Work it out →
         </button>
 
         <!-- Vet-style age estimator: the checks a vet actually uses -->
-        <div id="estPanel" class="hidden mt-3 bg-cream rounded-2xl p-4">
-          <p class="text-sm text-plum/70 mb-3">Same two checks a vet uses. Have a quick look at your cat 🔍</p>
+        <div id="estPanel" class="hidden mt-3 bg-panel rounded-2xl p-4">
+          <p class="text-sm text-ink/70 mb-3">Same two checks a vet uses. Have a quick look at your cat 🔍</p>
 
           <div class="mb-3">
             <div class="font-bold text-sm mb-2">🦷 Their teeth</div>
@@ -105,123 +121,123 @@
             <div class="grid gap-2" id="eyesOpts"></div>
           </div>
 
-          <div id="estResult" class="hidden bg-white rounded-xl px-4 py-3 text-center">
-            <div class="text-sm text-plum/60">Best estimate</div>
-            <div id="estAge" class="text-2xl font-extrabold text-coral"></div>
-            <button id="estApply" class="mt-2 bg-coral text-white font-bold px-5 py-2 rounded-full text-sm">Use this date</button>
+          <div id="estResult" class="hidden bg-card rounded-xl px-4 py-3 text-center">
+            <div class="text-sm text-ink/60">Best estimate</div>
+            <div id="estAge" class="text-2xl font-extrabold text-accent"></div>
+            <button id="estApply" class="mt-2 bg-ink text-night font-bold px-5 py-2 rounded-full text-sm">Use this date</button>
           </div>
         </div>
         <div class="flex justify-between mt-6">
-          <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
-          <button class="next bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
+          <button class="back text-ink/60 font-bold px-4 py-3">← Back</button>
+          <button class="next bg-ink text-night font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
         </div>
       </section>
 
       <!-- Step 3: Breed matcher -->
       <section class="step" data-step="3">
         <h2 class="text-2xl font-bold mb-1">Which one's basically your cat?</h2>
-        <p class="text-plum/60 mb-4">Pick the vibe, not the pedigree. 🎨</p>
+        <p class="text-ink/60 mb-4">Pick the vibe, not the pedigree. 🎨</p>
         <div id="breedGrid" class="grid grid-cols-2 gap-3"></div>
 
         <!-- Optional photo. Stays on-device: never uploaded anywhere. -->
-        <div class="mt-4 bg-cream rounded-2xl p-4 text-center">
+        <div class="mt-4 bg-panel rounded-2xl p-4 text-center">
           <div id="photoEmpty">
             <label for="photoInput"
-              class="inline-block bg-white border-2 border-coral text-coral font-bold px-5 py-2.5 rounded-full cursor-pointer hover:bg-coral/5">
+              class="inline-block bg-card border-2 border-accent text-accent font-bold px-5 py-2.5 rounded-full cursor-pointer hover:bg-accent/5">
               📸 Add their photo
             </label>
-            <p class="text-xs text-plum/50 mt-2">
+            <p class="text-xs text-ink/50 mt-2">
               Makes the share card actually theirs. Stays on your device — never uploaded. 🔒
             </p>
           </div>
           <div id="photoPreview" class="hidden">
             <img id="photoImg" alt="Your cat" class="w-24 h-24 rounded-full object-cover mx-auto ring-4 ring-white shadow-lg" />
             <div class="flex gap-2 justify-center mt-3">
-              <label for="photoInput" class="text-coral font-bold text-sm underline cursor-pointer">Change</label>
-              <button id="photoRemove" class="text-plum/50 font-bold text-sm underline">Remove</button>
+              <label for="photoInput" class="text-accent font-bold text-sm underline cursor-pointer">Change</label>
+              <button id="photoRemove" class="text-ink/50 font-bold text-sm underline">Remove</button>
             </div>
           </div>
           <input id="photoInput" type="file" accept="image/*" class="hidden" />
         </div>
 
         <div class="flex justify-between mt-6">
-          <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
-          <button class="next bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
+          <button class="back text-ink/60 font-bold px-4 py-3">← Back</button>
+          <button class="next bg-ink text-night font-bold px-6 py-3 rounded-full hover:brightness-105">Next →</button>
         </div>
       </section>
 
       <!-- Step 4: Evidence-based lifestyle factors -->
       <section class="step" data-step="4">
         <h2 class="text-2xl font-bold mb-1">Let's get to know your cat 🐾</h2>
-        <p class="text-plum/60 mb-4">
+        <p class="text-ink/60 mb-4">
           Four quick things. Each one comes from a UK study of nearly 8,000 cats — they sharpen the projections.
         </p>
 
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+        <label class="flex items-center justify-between bg-panel rounded-xl px-4 py-3 mb-2 cursor-pointer">
           <span class="pr-3">
             <span class="font-bold">✂️ Neutered or spayed</span>
-            <span class="block text-xs text-plum/55">Adds about a year on average — the single biggest factor</span>
+            <span class="block text-xs text-ink/55">Adds about a year on average — the single biggest factor</span>
           </span>
-          <input id="modNeutered" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
+          <input id="modNeutered" type="checkbox" checked class="w-5 h-5 accent-accent shrink-0" />
         </label>
 
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+        <label class="flex items-center justify-between bg-panel rounded-xl px-4 py-3 mb-2 cursor-pointer">
           <span class="pr-3">
             <span class="font-bold">🏠 Indoor-only</span>
-            <span class="block text-xs text-plum/55">Far fewer road accidents, fights and infections</span>
+            <span class="block text-xs text-ink/55">Far fewer road accidents, fights and infections</span>
           </span>
-          <input id="modIndoor" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
+          <input id="modIndoor" type="checkbox" checked class="w-5 h-5 accent-accent shrink-0" />
         </label>
 
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-2 cursor-pointer">
+        <label class="flex items-center justify-between bg-panel rounded-xl px-4 py-3 mb-2 cursor-pointer">
           <span class="pr-3">
             <span class="font-bold">⚖️ A healthy weight for their build</span>
-            <span class="block text-xs text-plum/55">Lifespan dips either side of the ideal — too heavy or too thin</span>
+            <span class="block text-xs text-ink/55">Lifespan dips either side of the ideal — too heavy or too thin</span>
           </span>
-          <input id="modWeight" type="checkbox" checked class="w-5 h-5 accent-coral shrink-0" />
+          <input id="modWeight" type="checkbox" checked class="w-5 h-5 accent-accent shrink-0" />
         </label>
 
-        <label class="flex items-center justify-between bg-cream rounded-xl px-4 py-3 mb-3 cursor-pointer">
+        <label class="flex items-center justify-between bg-panel rounded-xl px-4 py-3 mb-3 cursor-pointer">
           <span class="pr-3">
             <span class="font-bold">🧬 A parent lived past 18</span>
-            <span class="block text-xs text-plum/55">Longevity runs in families, if you happen to know</span>
+            <span class="block text-xs text-ink/55">Longevity runs in families, if you happen to know</span>
           </span>
-          <input id="modGenes" type="checkbox" class="w-5 h-5 accent-coral shrink-0" />
+          <input id="modGenes" type="checkbox" class="w-5 h-5 accent-accent shrink-0" />
         </label>
 
-        <p class="text-xs text-plum/45 mb-4">
+        <p class="text-xs text-ink/45 mb-4">
           A bit of fun grounded in real data — never a substitute for your vet. 💛
         </p>
 
         <div class="flex items-center justify-between">
-          <button class="back text-plum/60 font-bold px-4 py-3">← Back</button>
+          <button class="back text-ink/60 font-bold px-4 py-3">← Back</button>
           <div class="flex items-center gap-1">
-            <button id="skipBtn" class="text-plum/55 font-bold px-4 py-3 hover:text-plum">Skip</button>
-            <button id="finishBtn" class="bg-coral text-white font-bold px-6 py-3 rounded-full hover:brightness-105">See the results ✨</button>
+            <button id="skipBtn" class="text-ink/55 font-bold px-4 py-3 hover:text-ink">Skip</button>
+            <button id="finishBtn" class="bg-ink text-night font-bold px-6 py-3 rounded-full hover:brightness-105">See the results ✨</button>
           </div>
         </div>
       </section>
     </div>
 
     <!-- LOADING — a beat of anticipation, filled with a real cat fact -->
-    <div id="loading" class="hidden bg-white rounded-3xl shadow-xl p-8 text-center">
+    <div id="loading" class="hidden bg-card rounded-3xl shadow-xl p-8 text-center">
       <div class="text-6xl animate-bounce">🐱</div>
       <h2 class="text-xl font-bold mt-3">Building the Catlendar…</h2>
-      <div class="mt-5 bg-cream rounded-2xl px-5 py-4">
-        <div class="text-xs font-bold uppercase tracking-widest text-coral mb-1">Did you know?</div>
-        <p id="loadFact" class="text-plum/80"></p>
+      <div class="mt-5 bg-panel rounded-2xl px-5 py-4">
+        <div class="text-xs font-bold uppercase tracking-widest text-accent mb-1">Did you know?</div>
+        <p id="loadFact" class="text-ink/80"></p>
       </div>
 
       <!-- Bounded progress, so a deliberate pause doesn't read as a hang -->
-      <div class="h-2 bg-cream rounded-full overflow-hidden mt-5">
-        <div id="loadBar" class="h-full bg-coral rounded-full" style="width:0%"></div>
+      <div class="h-2 bg-panel rounded-full overflow-hidden mt-5">
+        <div id="loadBar" class="h-full stems rounded-full" style="width:0%"></div>
       </div>
     </div>
 
     <!-- OUTPUT -->
     <div id="output" class="hidden">
       <!-- Cat Card (also rendered to canvas for sharing) -->
-      <div id="catCard" class="bg-gradient-to-br from-peach to-coral text-white rounded-3xl shadow-xl p-6 text-center">
+      <div id="catCard" class="text-ink rounded-3xl p-6 text-center">
         <div id="cardEmoji" class="text-6xl mb-1">🐱</div>
         <img id="cardPhoto" alt="" class="hidden w-28 h-28 rounded-full object-cover mx-auto mb-2 ring-4 ring-white/70 shadow-lg" />
         <h2 id="cardName" class="text-3xl font-extrabold"></h2>
@@ -235,137 +251,137 @@
       </div>
 
       <!-- Subscribe is the primary action: the feed keeps updating forever -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4 text-center">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4 text-center">
         <h3 class="text-xl font-bold">Never miss a cat year 🎂</h3>
-        <p id="paceLine" class="text-plum/70 text-sm mt-1 mb-4"></p>
+        <p id="paceLine" class="text-ink/70 text-sm mt-1 mb-4"></p>
 
         <a id="subBtn" href="#"
-          class="block bg-coral text-white font-bold px-4 py-4 rounded-full hover:brightness-105">
+          class="block bg-ink text-night font-bold px-4 py-4 rounded-full hover:brightness-105">
           📅 Subscribe in my calendar
         </a>
-        <p class="text-plum/50 text-xs mt-2">
+        <p class="text-ink/50 text-xs mt-2">
           Live feed — new milestones appear automatically, forever. Works with Apple Calendar & Google Calendar.
         </p>
 
         <div class="flex gap-2 mt-3">
-          <button id="copyFeed" class="flex-1 bg-cream text-plum font-bold px-3 py-2.5 rounded-full text-sm hover:bg-peach/20">🔗 Copy feed link</button>
-          <button id="dlBtn" class="flex-1 bg-cream text-plum font-bold px-3 py-2.5 rounded-full text-sm hover:bg-peach/20">⬇️ One-off .ics</button>
+          <button id="copyFeed" class="flex-1 bg-panel text-ink font-bold px-3 py-2.5 rounded-full text-sm hover:bg-sky/20">🔗 Copy feed link</button>
+          <button id="dlBtn" class="flex-1 bg-panel text-ink font-bold px-3 py-2.5 rounded-full text-sm hover:bg-sky/20">⬇️ One-off .ics</button>
         </div>
         <details class="mt-3 text-left">
-          <summary class="text-xs text-plum/50 cursor-pointer">Using Google Calendar on desktop?</summary>
-          <p class="text-xs text-plum/60 mt-2">
+          <summary class="text-xs text-ink/50 cursor-pointer">Using Google Calendar on desktop?</summary>
+          <p class="text-xs text-ink/60 mt-2">
             Copy the feed link, then in Google Calendar go to
             <strong>Other calendars → + → From URL</strong> and paste it.
           </p>
         </details>
       </div>
 
-      <button id="shareBtn" class="w-full bg-white border-2 border-coral text-coral font-bold px-4 py-3 rounded-full hover:bg-coral/5 mt-3">📸 Share Cat Card</button>
+      <button id="shareBtn" class="w-full bg-card border-2 border-accent text-accent font-bold px-4 py-3 rounded-full hover:bg-accent/5 mt-3">📸 Share Cat Card</button>
 
       <!-- Life stage + famous cat match -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4">
         <div class="flex items-center gap-3">
           <div id="stageEmoji" class="text-4xl"></div>
           <div>
-            <div class="text-xs font-bold uppercase tracking-widest text-coral">Life stage</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-mint">Life stage</div>
             <h3 id="stageLabel" class="text-xl font-bold leading-tight"></h3>
           </div>
         </div>
-        <p id="stageBlurb" class="text-plum/70 text-sm mt-2"></p>
-        <p id="stageNext" class="text-plum/50 text-sm mt-1"></p>
+        <p id="stageBlurb" class="text-ink/70 text-sm mt-2"></p>
+        <p id="stageNext" class="text-ink/50 text-sm mt-1"></p>
 
         <!-- Longevity as an aspiration, never a countdown -->
         <div class="mt-4">
-          <div class="flex justify-between text-xs font-bold text-plum/60 mb-1">
+          <div class="flex justify-between text-xs font-bold text-ink/60 mb-1">
             <span>Toward the world record 🏆</span>
             <span id="recordPct"></span>
           </div>
-          <div class="h-3 bg-cream rounded-full overflow-hidden">
-            <div id="recordBar" class="h-full bg-coral rounded-full transition-all" style="width:0%"></div>
+          <div class="h-3 bg-panel rounded-full overflow-hidden">
+            <div id="recordBar" class="h-full stems rounded-full transition-all" style="width:0%"></div>
           </div>
-          <p id="recordNote" class="text-xs text-plum/50 mt-1"></p>
+          <p id="recordNote" class="text-xs text-ink/50 mt-1"></p>
         </div>
       </div>
 
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
-        <div class="text-xs font-bold uppercase tracking-widest text-coral">Historical twin</div>
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4">
+        <div class="text-xs font-bold uppercase tracking-widest text-accent">Historical twin</div>
         <div class="flex items-start gap-3 mt-2">
           <div id="famousEmoji" class="text-4xl"></div>
-          <p id="famousText" class="text-plum/80 leading-snug"></p>
+          <p id="famousText" class="text-ink/80 leading-snug"></p>
         </div>
       </div>
 
       <!-- Cat star sign -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4">
         <div class="flex items-center gap-3">
           <div id="zodiacEmoji" class="text-4xl"></div>
           <div>
-            <div class="text-xs font-bold uppercase tracking-widest text-coral">Star sign</div>
+            <div class="text-xs font-bold uppercase tracking-widest text-sky">Star sign</div>
             <h3 id="zodiacName" class="text-xl font-bold leading-tight"></h3>
           </div>
         </div>
-        <p id="zodiacBlurb" class="text-plum/70 text-sm mt-2"></p>
+        <p id="zodiacBlurb" class="text-ink/70 text-sm mt-2"></p>
       </div>
 
       <!-- NEXT UP highlight -->
-      <div id="nextUp" class="bg-white rounded-3xl shadow-xl p-6 mt-4 border-l-8 border-coral">
-        <div class="text-xs font-bold uppercase tracking-widest text-coral">Next up</div>
+      <div id="nextUp" class="bg-card rounded-3xl shadow-xl p-6 mt-4 border-l-4 border-l-accent">
+        <div class="text-xs font-bold uppercase tracking-widest text-accent">Next up</div>
         <h3 id="nextTitle" class="text-2xl font-bold mt-1 leading-tight"></h3>
-        <p id="nextBlurb" class="text-plum/70 mt-1"></p>
+        <p id="nextBlurb" class="text-ink/70 mt-1"></p>
         <div class="flex items-center gap-2 mt-3">
-          <span id="nextCountdown" class="bg-peach/25 text-coral font-bold rounded-full px-3 py-1 text-sm"></span>
-          <span id="nextDate" class="text-plum/50 text-sm font-semibold"></span>
+          <span id="nextCountdown" class="bg-sky/25 text-accent font-bold rounded-full px-3 py-1 text-sm"></span>
+          <span id="nextDate" class="text-ink/50 text-sm font-semibold"></span>
         </div>
       </div>
 
       <!-- Logarithmic 5-year timeline -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4">
         <div class="flex items-baseline justify-between mb-1">
           <h3 class="text-xl font-bold">📈 The next 5 years</h3>
-          <span class="text-xs text-plum/50 font-semibold">log scale</span>
+          <span class="text-xs text-ink/50 font-semibold">log scale</span>
         </div>
-        <p class="text-plum/60 text-sm mb-3">Soon is spread out, later is squeezed — so what's close stays readable. Tap a dot.</p>
+        <p class="text-ink/60 text-sm mb-3">Soon is spread out, later is squeezed — so what's close stays readable. Tap a dot.</p>
         <div id="logTimeline" class="overflow-x-auto -mx-2 px-2"></div>
-        <div id="tlDetail" class="mt-3 bg-cream rounded-xl px-4 py-3 text-sm hidden"></div>
+        <div id="tlDetail" class="mt-3 bg-panel rounded-xl px-4 py-3 text-sm hidden"></div>
       </div>
 
       <!-- Upcoming milestones list -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4">
         <h3 class="text-xl font-bold mb-3">🗓️ Upcoming milestones</h3>
         <ul id="timeline" class="space-y-2"></ul>
       </div>
 
       <!-- Share with friends -->
-      <div class="bg-white rounded-3xl shadow-xl p-6 mt-4 text-center">
+      <div class="bg-card rounded-3xl shadow-xl p-6 mt-4 text-center">
         <h3 class="text-xl font-bold">Show off your cat 😻</h3>
-        <p class="text-plum/60 text-sm mt-1 mb-4">Send it to the group chat. They'll all want one.</p>
+        <p class="text-ink/60 text-sm mt-1 mb-4">Send it to the group chat. They'll all want one.</p>
         <div class="grid grid-cols-4 gap-2">
-          <button data-share="whatsapp" class="shareBtn bg-[#25D366] text-white rounded-2xl py-3 font-bold text-sm hover:brightness-105">
+          <button data-share="whatsapp" class="shareBtn bg-panel text-ink border border-[#25D366]/60 rounded-2xl py-3 font-bold text-sm hover:brightness-105">
             <div class="text-2xl leading-none">💬</div><div class="mt-1">WhatsApp</div>
           </button>
-          <button data-share="instagram" class="shareBtn bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white rounded-2xl py-3 font-bold text-sm hover:brightness-105">
+          <button data-share="instagram" class="shareBtn bg-panel text-ink border border-[#DD2A7B]/60 rounded-2xl py-3 font-bold text-sm hover:brightness-105">
             <div class="text-2xl leading-none">📸</div><div class="mt-1">Instagram</div>
           </button>
-          <button data-share="x" class="shareBtn bg-black text-white rounded-2xl py-3 font-bold text-sm hover:brightness-110">
+          <button data-share="x" class="shareBtn bg-panel text-ink border border-[#f2f2f0]/60 rounded-2xl py-3 font-bold text-sm hover:brightness-110">
             <div class="text-2xl leading-none">𝕏</div><div class="mt-1">Post</div>
           </button>
-          <button data-share="facebook" class="shareBtn bg-[#1877F2] text-white rounded-2xl py-3 font-bold text-sm hover:brightness-105">
+          <button data-share="facebook" class="shareBtn bg-panel text-ink border border-[#1877F2]/60 rounded-2xl py-3 font-bold text-sm hover:brightness-105">
             <div class="text-2xl leading-none">👍</div><div class="mt-1">Facebook</div>
           </button>
         </div>
-        <button data-share="copy" class="shareBtn w-full mt-2 bg-cream text-plum font-bold rounded-2xl py-3 text-sm hover:bg-peach/20">🔗 Copy link</button>
+        <button data-share="copy" class="shareBtn w-full mt-2 bg-panel text-ink font-bold rounded-2xl py-3 text-sm hover:bg-sky/20">🔗 Copy link</button>
       </div>
 
-      <button id="restart" class="w-full text-plum/60 font-bold py-4 mt-2">↺ Start over with another cat</button>
+      <button id="restart" class="w-full text-ink/60 font-bold py-4 mt-2">↺ Start over with another cat</button>
     </div>
 
     <canvas id="shareCanvas" width="1080" height="1080" class="hidden"></canvas>
   </div>
 
-  <script src="https://bysteven.org/also.js" data-site="catlendar" data-band></script>
+  <script src="https://bysteven.org/also.js" data-site="catlendar"></script>
 
-  <script src="catlendar.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="catlendar.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
 

@@ -57,7 +57,7 @@ function renderBreeds() {
   grid.innerHTML = "";
   for (const [key, b] of Object.entries(BREEDS)) {
     const card = document.createElement("button");
-    card.className = "breed-card bg-cream rounded-2xl p-4 text-center transition hover:-translate-y-1" +
+    card.className = "breed-card bg-panel rounded-2xl p-4 text-center transition hover:-translate-y-1" +
       (key === state.breed ? " selected" : "");
     card.dataset.breed = key;
     card.innerHTML = `<div class="text-5xl">${b.emoji}</div>
@@ -117,7 +117,7 @@ let estTeeth = null, estEyes = 1;
 
 function optionButton(label, onPick) {
   const b = document.createElement("button");
-  b.className = "est-opt text-left text-sm bg-white rounded-xl px-3 py-2 hover:bg-peach/20 border-2 border-transparent";
+  b.className = "est-opt text-left text-sm bg-card rounded-xl px-3 py-2 hover:bg-sky/20 border-2 border-transparent";
   b.textContent = label;
   b.onclick = () => { onPick(b); };
   return b;
@@ -219,7 +219,7 @@ function renderStageAndFamous() {
 
   const z = current.zodiac;
   $("#zodiacEmoji").textContent = z.emoji;
-  $("#zodiacName").textContent = `${state.name} is a ${z.name} cat ${z.symbol}`;
+  $("#zodiacName").textContent = `${state.name} is ${/^[AEIOU]/.test(z.name) ? "an" : "a"} ${z.name} cat ${z.symbol}`;
   $("#zodiacBlurb").textContent = z.blurb;
 }
 
@@ -276,16 +276,16 @@ function renderTimeline(events) {
   const list = $("#timeline");
   list.innerHTML = "";
   if (!upcoming.length) {
-    list.innerHTML = `<li class="text-plum/50">No milestones in the near future — your cat is timeless. ✨</li>`;
+    list.innerHTML = `<li class="text-ink/50">No milestones in the near future — your cat is timeless. ✨</li>`;
     return;
   }
   for (const ev of upcoming) {
     const li = document.createElement("li");
-    li.className = "flex gap-3 items-start bg-cream rounded-xl px-3 py-2";
+    li.className = "flex gap-3 items-start bg-panel rounded-xl px-3 py-2";
     const when = ev.date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     // Strip the "Catlendar: Name — " prefix for a cleaner list.
     const title = ev.summary.replace(/^Catlendar:\s*/, "");
-    li.innerHTML = `<span class="text-plum/50 text-xs font-bold whitespace-nowrap pt-1">${when}</span>
+    li.innerHTML = `<span class="text-ink/50 text-xs font-bold whitespace-nowrap pt-1">${when}</span>
       <span class="font-semibold">${title}</span>`;
     list.appendChild(li);
   }
@@ -300,7 +300,8 @@ function countdownLabel(days) {
   if (days === 0) return "Today! 🎉";
   if (days === 1) return "Tomorrow!";
   if (days < 31) return `In ${days} days`;
-  if (days < 365) return `In ${Math.round(days / 30.4)} months`;
+  const m = Math.round(days / 30.4);
+  if (days < 365) return `In ${m} month${m === 1 ? "" : "s"}`;
   const y = (days / 365.25).toFixed(1).replace(/\.0$/, "");
   return `In ${y} years`;
 }
@@ -362,8 +363,8 @@ function renderLogTimeline(data) {
   let grid = "";
   for (let y = 1; y <= TL_YEARS; y++) {
     const x = PAD_L + logX(y * 12) * innerW;
-    grid += `<line x1="${x}" y1="${TOP - 20}" x2="${x}" y2="${BASE}" stroke="#FFE5D9" stroke-width="2"/>
-      <text x="${x}" y="${BASE + 26}" text-anchor="middle" font-size="15" fill="#6D6875" opacity=".55" font-weight="700">+${y}y</text>`;
+    grid += `<line x1="${x}" y1="${TOP - 20}" x2="${x}" y2="${BASE}" stroke="#ffffff14" stroke-width="1"/>
+      <text x="${x}" y="${BASE + 26}" text-anchor="middle" font-size="15" fill="#8a8a86" font-weight="500">+${y}y</text>`;
   }
 
   // Milestone dots, labels staggered across 3 heights to reduce collisions.
@@ -374,13 +375,13 @@ function renderLogTimeline(data) {
     const catAtEv = catAge + months / 12;
     const y = yFor(catToHuman(catAtEv));
     const lift = [34, 60, 86][i % 3];
-    // Baloo 2 has no emoji glyphs — force the system emoji font or we get tofu.
+    // The text font has no emoji glyphs — force the system emoji font or we get tofu.
     const EMOJI_FONT = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
     dots += `<g class="tl-dot" data-i="${i}" style="cursor:pointer">
-      <line x1="${x}" y1="${y}" x2="${x}" y2="${y - lift + 12}" stroke="#E5989B" stroke-width="2" opacity=".45"/>
-      <circle cx="${x}" cy="${y - lift}" r="15" fill="#fff" stroke="#E5989B" stroke-width="2.5"/>
+      <line x1="${x}" y1="${y}" x2="${x}" y2="${y - lift + 12}" stroke="#a78bfa" stroke-width="2" opacity=".45"/>
+      <circle cx="${x}" cy="${y - lift}" r="15" fill="#0d0d0d" stroke="#a78bfa" stroke-width="2.5"/>
       <text x="${x}" y="${y - lift + 6}" text-anchor="middle" font-size="16" font-family="${EMOJI_FONT}">${ev.icon || "🐾"}</text>
-      <circle cx="${x}" cy="${y}" r="5.5" fill="#E5989B"/>
+      <circle cx="${x}" cy="${y}" r="5.5" fill="#a78bfa"/>
       <circle cx="${x}" cy="${y}" r="14" fill="transparent"/>
     </g>`;
   });
@@ -388,14 +389,17 @@ function renderLogTimeline(data) {
   // min-width keeps dots finger-sized on phones; the container scrolls.
   const svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="overflow:visible;min-width:620px">
     <defs><linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFB4A2" stop-opacity=".45"/>
-      <stop offset="100%" stop-color="#FFB4A2" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" gradientUnits="userSpaceOnUse" x1="${PAD_L}" y1="0" x2="${W - PAD_R}" y2="0">
+      <stop offset="0%" stop-color="#57d9a3"/><stop offset="50%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#5aa9ff"/>
     </linearGradient></defs>
     ${grid}
     <path d="${curve} L${W - PAD_R},${BASE} L${PAD_L},${BASE} Z" fill="url(#fillGrad)"/>
-    <path d="${curve}" fill="none" stroke="#E5989B" stroke-width="3.5" stroke-linecap="round"/>
-    <line x1="${PAD_L}" y1="${TOP - 20}" x2="${PAD_L}" y2="${BASE}" stroke="#6D6875" stroke-width="2" opacity=".3" stroke-dasharray="4 4"/>
-    <text x="${PAD_L}" y="${BASE + 26}" text-anchor="start" font-size="15" fill="#E5989B" font-weight="800">today</text>
+    <path d="${curve}" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="${PAD_L}" y1="${TOP - 20}" x2="${PAD_L}" y2="${BASE}" stroke="#f2f2f0" stroke-width="1" opacity=".3" stroke-dasharray="4 4"/>
+    <text x="${PAD_L}" y="${BASE + 26}" text-anchor="start" font-size="15" fill="#a78bfa" font-weight="800">today</text>
     ${dots}
   </svg>`;
 
@@ -409,14 +413,14 @@ function renderLogTimeline(data) {
       const d = $("#tlDetail");
       d.classList.remove("hidden");
       d.innerHTML = `<div class="font-bold">${ev.summary.replace(/^Catlendar:\s*/, "")}</div>
-        <div class="text-plum/70 mt-1">${blurbOf(ev)}</div>
-        <div class="text-coral font-bold mt-2">${countdownLabel(daysUntil(ev.date))} · ${
+        <div class="text-ink/70 mt-1">${blurbOf(ev)}</div>
+        <div class="text-accent font-bold mt-2">${countdownLabel(daysUntil(ev.date))} · ${
           ev.date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}</div>`;
     };
   });
 
   if (!upcoming.length) {
-    host.innerHTML = `<p class="text-plum/50 py-6 text-center">No milestones in the next 5 years — pure uninterrupted napping. 😴</p>`;
+    host.innerHTML = `<p class="text-ink/50 py-6 text-center">No milestones in the next 5 years — pure uninterrupted napping. 😴</p>`;
   }
 }
 
@@ -526,15 +530,18 @@ function drawCard() {
   const ctx = c.getContext("2d");
   const W = 1080, H = 1080;
 
-  // Gradient background
-  const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#FFB4A2");
-  g.addColorStop(1, "#E5989B");
-  ctx.fillStyle = g;
+  // Near-black card with the three stem colours
+  ctx.fillStyle = "#060606";
   ctx.fillRect(0, 0, W, H);
+  const stems = ctx.createLinearGradient(180, 0, W - 180, 0);
+  stems.addColorStop(0, "#57d9a3");
+  stems.addColorStop(0.5, "#a78bfa");
+  stems.addColorStop(1, "#5aa9ff");
+  ctx.fillStyle = stems;
+  ctx.fillRect(0, 0, W, 8);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#f2f2f0";
 
   const b = current.breedInfo;
   const humanR = Math.round(current.humanAge * 10) / 10;
@@ -550,43 +557,45 @@ function drawCard() {
     ctx.fillText(b.emoji, W / 2, 260);
   }
 
-  ctx.fillStyle = "#fff";
-  ctx.font = "800 90px 'Baloo 2', sans-serif";
+  ctx.fillStyle = "#f2f2f0";
+  ctx.font = "300 90px 'Helvetica Neue', Helvetica, sans-serif";
   ctx.fillText(state.name, W / 2, nameY);
 
-  ctx.font = "600 44px 'Baloo 2', sans-serif";
+  ctx.font = "600 44px 'Helvetica Neue', Helvetica, sans-serif";
   ctx.fillText(b.label, W / 2, nameY + 60);
 
   // Star sign — a second, shareable identity line under the breed.
   const z = current.zodiac;
-  ctx.font = "600 40px 'Baloo 2', sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.font = "600 40px 'Helvetica Neue', Helvetica, sans-serif";
+  ctx.fillStyle = "rgba(242,242,240,0.8)";
   ctx.fillText(`${z.symbol} ${z.name} cat`, W / 2, nameY + 118);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#f2f2f0";
 
-  ctx.font = "800 300px 'Baloo 2', sans-serif";
+  ctx.font = "200 270px 'Helvetica Neue', Helvetica, sans-serif";
+  ctx.fillStyle = stems;
   ctx.fillText(String(humanR), W / 2, 720);
 
-  ctx.font = "600 40px 'Baloo 2', sans-serif";
+  ctx.fillStyle = "#f2f2f0";
+  ctx.font = "400 32px 'Helvetica Neue', Helvetica, sans-serif";
   ctx.fillText("HUMAN-EQUIVALENT YEARS", W / 2, 780);
 
   // Tagline pill
   const tag = taglineFor(current.humanAge);
-  ctx.font = "700 46px 'Baloo 2', sans-serif";
+  ctx.font = "700 46px 'Helvetica Neue', Helvetica, sans-serif";
   const tw = ctx.measureText(tag).width;
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  ctx.fillStyle = "rgba(242,242,240,0.1)";
   roundRect(ctx, W / 2 - tw / 2 - 40, 850, tw + 80, 90, 45);
   ctx.fill();
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#f2f2f0";
   ctx.fillText(tag, W / 2, 910);
 
-  ctx.font = "600 38px 'Baloo 2', sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.fillText("🐱 made with Catlendar", W / 2, 1020);
+  ctx.font = "600 38px 'Helvetica Neue', Helvetica, sans-serif";
+  ctx.fillStyle = "#8a8a86";
+  ctx.fillText("🐱 made with Catlendar · bySteven.org", W / 2, 1020);
 }
 
 /* Cover-fit the photo into a circle, cropping the overflow rather than
-   squashing it, then ring it in white so it reads against the gradient. */
+   squashing it, then ring it in white so it reads against the card. */
 function drawCircularPhoto(ctx, img, cx, cy, r) {
   const scale = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
   const w = img.naturalWidth * scale;
@@ -655,7 +664,7 @@ function shareText() {
 
 function toast(msg) {
   const t = document.createElement("div");
-  t.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-plum text-white font-bold px-5 py-3 rounded-full shadow-xl z-50";
+  t.className = "fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-night font-bold px-5 py-3 rounded-full shadow-xl z-50";
   t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2600);
