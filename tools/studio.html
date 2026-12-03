@@ -179,7 +179,7 @@
       blockH += wrap(ctx, post.headline, inner).length * headSize * 1.15 * s + 24 * s;
     }
     if (post.kind === "chart") {
-      blockH += 50 * s + Object.keys(BREEDS).length * 92 * s;
+      blockH += 50 * s + Object.values(BREEDS).filter((r) => !r.base).length * 92 * s;
     } else if (post.body) {
       ctx.font = `600 ${52 * s}px 'Baloo 2', sans-serif`;
       blockH += 40 * s + wrap(ctx, post.body, inner).length * 70 * s;
@@ -239,7 +239,7 @@
 
   /* Horizontal bars, sorted longest-lived first. */
   function drawChart(ctx, W, H, y, s, maxY) {
-    const rows = Object.values(BREEDS).sort((a, b) => b.lifeExp - a.lifeExp);
+    const rows = Object.values(BREEDS).filter((r) => !r.base).sort((a, b) => b.lifeExp - a.lifeExp);
     const max = Math.max(...rows.map((r) => r.lifeExp));
     const barW = W - 200 * s;
     const x0 = 100 * s;

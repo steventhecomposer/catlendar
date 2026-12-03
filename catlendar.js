@@ -14,7 +14,7 @@ const ADULT_RATE = 4;
    Maturity and longevity are two different things. Every published
    cat-age chart measures DEVELOPMENT: a one-year-old cat is physically
    adult whatever its breed, so the conversion is universal. How long a
-   cat is likely to LIVE varies enormously by breed (Sphynx 6.8 years vs
+   cat is likely to LIVE varies enormously by breed (Sphynx 6.7 years vs
    Birman 14.4) — but that belongs in life stages and care timing, not
    in this number. Keeping them separate means our headline age always
    reproduces the chart an owner can check against Purina or their vet.
@@ -64,13 +64,25 @@ function humanToCat(humanYears) {
    ~8,000 cats). These drive life-stage and senior-care timing only —
    never the age conversion above.
    ------------------------------------------------------------ */
+/* `base: "moggie"` marks a coat colour or pattern rather than a breed: it
+   takes the crossbred lifespan. */
 const BREEDS = {
-  moggie:   { label: "Moggie / Crossbreed", emoji: "🐱",   lifeExp: 11.9 },
-  persian:  { label: "Fluffy Persian",      emoji: "😺",   lifeExp: 10.0 },
-  siamese:  { label: "Sleek Siamese",       emoji: "🐈",   lifeExp: 11.7 },
-  burmese:  { label: "Burmese / Birman",    emoji: "🐈‍⬛", lifeExp: 14.4 },
-  ragdoll:  { label: "Ragdoll",             emoji: "😻",   lifeExp: 10.4 },
-  sphynx:   { label: "Sphynx",              emoji: "🐾",   lifeExp: 6.8 },
+  moggie:    { label: "Moggie / Crossbreed", emoji: "🐱",   lifeExp: 11.9 },
+  tuxedo:    { label: "Tuxedo",              emoji: "🎩",   lifeExp: 11.9, base: "moggie" },
+  tabby:     { label: "Tabby",               emoji: "🐯",   lifeExp: 11.9, base: "moggie" },
+  ginger:    { label: "Ginger",              emoji: "🧡",   lifeExp: 11.9, base: "moggie" },
+  black:     { label: "Black Cat",           emoji: "🐈‍⬛", lifeExp: 11.9, base: "moggie" },
+  calico:    { label: "Calico / Tortie",     emoji: "🎨",   lifeExp: 11.9, base: "moggie" },
+  british:   { label: "British Shorthair",   emoji: "🧸",   lifeExp: 9.6 },
+  mainecoon: { label: "Maine Coon",          emoji: "🦁",   lifeExp: 9.7 },
+  norwegian: { label: "Norwegian Forest",    emoji: "🌲",   lifeExp: 10.0 },
+  russian:   { label: "Russian Blue",        emoji: "💙",   lifeExp: 9.7 },
+  bengal:    { label: "Bengal",              emoji: "🐆",   lifeExp: 8.5 },
+  persian:   { label: "Fluffy Persian",      emoji: "😺",   lifeExp: 10.9 },
+  siamese:   { label: "Sleek Siamese",       emoji: "🐈",   lifeExp: 11.7 },
+  burmese:   { label: "Burmese / Birman",    emoji: "🐈‍⬛", lifeExp: 14.4 },
+  ragdoll:   { label: "Ragdoll",             emoji: "😻",   lifeExp: 10.3 },
+  sphynx:    { label: "Sphynx",              emoji: "🐾",   lifeExp: 6.7 },
 };
 
 /* Lifestyle effects, in YEARS of life expectancy, straight from the same
@@ -133,6 +145,8 @@ const FAMOUS_CATS = [
     fact: "belonged to Karl Lagerfeld, has her own maids, and is one of the most photographed cats alive." },
   { name: "Ted Nude-Gent", emoji: "🎬", breed: "sphynx", stage: "prime",
     fact: "was the Sphynx who played Mr. Bigglesworth in the Austin Powers films." },
+  { name: "Palmerston", emoji: "🎩", breed: "tuxedo", stage: "prime",
+    fact: "was the tuxedo Chief Mouser at the UK Foreign Office from 2016 to 2020." },
   { name: "Larry", emoji: "🏛", breed: "moggie", stage: "mature",
     fact: "has been Chief Mouser to the UK Cabinet Office at 10 Downing Street since 2011." },
   { name: "Tama", emoji: "🚉", stage: "mature",
@@ -161,8 +175,11 @@ function matchFamousCat(breed, catYears, seed = "") {
   const scoreOf = (f) => {
     let s = 0;
     if (f.breed) {
-      if (f.breed !== breed) return null;
-      s += breed === "moggie" ? 1 : 3;
+      // Coat patterns are crossbreeds too, so moggie twins stay open to them.
+      const base = (BREEDS[breed] || BREEDS.moggie).base;
+      if (f.breed === breed) s += breed === "moggie" ? 1 : 3;
+      else if (f.breed === "moggie" && base === "moggie") s += 1;
+      else return null;
     }
     if (f.stage === stage) s += 2;
     return s;
@@ -257,6 +274,16 @@ const BREED_FACTS = {
   burmese: "Burmese and Birmans top the life-expectancy tables at around 14.4 years. 🏅",
   ragdoll: "Ragdolls are named for going completely floppy when you pick them up. 🎀",
   sphynx: "Sphynx cats aren't truly hairless — they're covered in a fine, suede-like down. ✨",
+  tuxedo: "Tuxedo is a coat pattern, not a breed — a black cat in a white shirt front. 🎩",
+  tabby: "Many tabbies wear an 'M' shaped marking on their forehead. 🐯",
+  ginger: "Most ginger cats are male — roughly four in every five. 🧡",
+  black: "In Britain and Japan, black cats are traditionally seen as lucky. 🍀",
+  calico: "Calico and tortoiseshell cats are almost always female: the colour genes sit on the X chromosome. 🧬",
+  british: "The British Shorthair is often said to have inspired the Cheshire Cat. 😸",
+  mainecoon: "Maine Coons are one of the largest domestic breeds, with shaggy coats and tufted ears. 🦁",
+  norwegian: "Norwegian Forest Cats wear a thick double coat built for Scandinavian winters. ❄️",
+  russian: "A Russian Blue's silver-tipped double coat makes it seem to shimmer. ✨",
+  bengal: "Bengals descend from crosses between domestic cats and the Asian leopard cat. 🐆",
 };
 
 /* ------------------------------------------------------------

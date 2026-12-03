@@ -59,6 +59,7 @@
     @keyframes loadFill { from { width: 0%; } to { width: 100%; } }
     #loadBar.filling { animation-name: loadFill; animation-timing-function: linear; animation-fill-mode: forwards; }
     input[type=range] { accent-color: #a78bfa; }
+    .cat-art svg { display: block; width: 100%; height: auto; }
     .paw-bg { background-image: radial-gradient(circle at 20% 30%, #f2f2f014 0 1px, transparent 2px),
               radial-gradient(circle at 70% 60%, #f2f2f00d 0 1px, transparent 2px); background-size: 90px 90px; }
     .wordmark { font-weight: 300; letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; }
@@ -137,7 +138,7 @@
       <section class="step" data-step="3">
         <h2 class="text-2xl font-bold mb-1">Which one's basically your cat?</h2>
         <p class="text-ink/60 mb-4">Pick the vibe, not the pedigree. 🎨</p>
-        <div id="breedGrid" class="grid grid-cols-2 gap-3"></div>
+        <div id="breedGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
 
         <!-- Optional photo. Stays on-device: never uploaded anywhere. -->
         <div class="mt-4 bg-panel rounded-2xl p-4 text-center">
@@ -238,7 +239,7 @@
     <div id="output" class="hidden">
       <!-- Cat Card (also rendered to canvas for sharing) -->
       <div id="catCard" class="text-ink rounded-3xl p-6 text-center">
-        <div id="cardEmoji" class="text-6xl mb-1">🐱</div>
+        <div id="cardEmoji" class="cat-art w-28 mx-auto mb-2"></div>
         <img id="cardPhoto" alt="" class="hidden w-28 h-28 rounded-full object-cover mx-auto mb-2 ring-4 ring-white/70 shadow-lg" />
         <h2 id="cardName" class="text-3xl font-extrabold"></h2>
         <p id="cardBreed" class="opacity-90 -mt-1"></p>
@@ -380,8 +381,9 @@
 
   <script src="https://bysteven.org/also.js" data-site="catlendar"></script>
 
-  <script src="catlendar.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="catlendar.js?v=17"></script>
+  <script src="art.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
 

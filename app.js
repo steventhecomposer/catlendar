@@ -57,11 +57,11 @@ function renderBreeds() {
   grid.innerHTML = "";
   for (const [key, b] of Object.entries(BREEDS)) {
     const card = document.createElement("button");
-    card.className = "breed-card bg-panel rounded-2xl p-4 text-center transition hover:-translate-y-1" +
+    card.className = "breed-card bg-panel rounded-2xl px-1.5 py-3 text-center transition hover:-translate-y-1" +
       (key === state.breed ? " selected" : "");
     card.dataset.breed = key;
-    card.innerHTML = `<div class="text-5xl">${b.emoji}</div>
-      <div class="font-bold mt-2 text-sm">${b.label}</div>`;
+    card.innerHTML = `<div class="cat-art w-14 mx-auto">${catSVG(key)}</div>
+      <div class="font-bold mt-2 text-xs sm:text-sm leading-tight">${b.label}</div>`;
     card.onclick = () => {
       state.breed = key;
       $$(".breed-card").forEach((c) => c.classList.toggle("selected", c.dataset.breed === key));
@@ -247,7 +247,7 @@ function finish() {
   } else {
     $("#cardPhoto").classList.add("hidden");
     $("#cardEmoji").classList.remove("hidden");
-    $("#cardEmoji").textContent = b.emoji;
+    $("#cardEmoji").innerHTML = catSVG(state.breed);
   }
   $("#cardName").textContent = state.name;
   $("#cardBreed").textContent = b.label;
@@ -553,8 +553,7 @@ function drawCard() {
     drawCircularPhoto(ctx, catPhoto, W / 2, 200, 118);
     nameY = 415;
   } else {
-    ctx.font = "160px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
-    ctx.fillText(b.emoji, W / 2, 260);
+    ctx.drawImage(CAT_IMAGES[state.breed], W / 2 - 110, 55, 220, 238);
   }
 
   ctx.fillStyle = "#f2f2f0";
